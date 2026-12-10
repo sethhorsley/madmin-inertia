@@ -2256,6 +2256,7 @@ var registry = { layout: null, dashboard: null, views: {} };
 
 // ../app/javascript/lib/ui.js
 var buttonClass = "inline-flex items-center justify-center rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium hover:bg-neutral-100 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-neutral-700 dark:hover:bg-neutral-800";
+var memberActionClass = "contents [&_form]:contents [&_:is(a,button)]:inline-flex [&_:is(a,button)]:shrink-0 [&_:is(a,button)]:cursor-pointer [&_:is(a,button)]:items-center [&_:is(a,button)]:justify-center [&_:is(a,button)]:gap-2 [&_:is(a,button)]:rounded-md [&_:is(a,button)]:text-sm [&_:is(a,button)]:font-medium [&_:is(a,button)]:whitespace-nowrap [&_:is(a,button)]:transition-all [&_:is(a,button)]:outline-none [&_:is(a,button)]:focus-visible:ring-[3px] [&_:is(a,button)]:focus-visible:ring-ring/50 [&_:is(a,button)]:disabled:pointer-events-none [&_:is(a,button)]:disabled:opacity-50 [&_:is(a,button)]:bg-primary [&_:is(a,button)]:text-primary-foreground [&_:is(a,button)]:hover:bg-primary/90 [&_:is(a,button)]:h-9 [&_:is(a,button)]:px-4 [&_:is(a,button)]:py-2";
 var inputClass = "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900";
 
 // ../app/javascript/pages/resource/form.jsx
@@ -2551,7 +2552,7 @@ function Show({ fields, record }) {
 import { Fragment as Fragment9, jsx as jsx28, jsxs as jsxs21 } from "react/jsx-runtime";
 var defaults = { index: Index, show: Show, form: Form };
 function Resource(props) {
-  const { mode, resource, record, urls, admin } = props;
+  const { mode, resource, record, urls, admin, actions = [] } = props;
   const name = ["new", "edit"].includes(mode) ? "form" : mode;
   const View = registry.views[`${resource.key}/${name}`] || registry.views[name] || defaults[name];
   const title = mode === "index" ? resource.label : mode === "new" ? `New ${resource.name}` : mode === "edit" ? `Edit ${record.label}` : record.label;
@@ -2570,6 +2571,7 @@ function Resource(props) {
           "New ",
           resource.name
         ] }),
+        mode === "show" && actions.map((html, i) => /* @__PURE__ */ jsx28("div", { className: memberActionClass, dangerouslySetInnerHTML: { __html: html } }, i)),
         mode === "show" && /* @__PURE__ */ jsxs21(Fragment9, { children: [
           /* @__PURE__ */ jsx28(Link7, { href: record.edit_url, className: buttonClass, children: "Edit" }),
           /* @__PURE__ */ jsx28("button", { type: "button", className: buttonClass, onClick: () => {

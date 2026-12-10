@@ -55,6 +55,19 @@ The first eject runs `rails g madmin_inertia:bundle`. It creates a six-line `app
 
 Ejecting needs a `package.json` (jsbundling-rails with esbuild). Importmap apps run the admin from the prebuilt bundle but can't customize its views, because there is no compiler for JSX; the generators stop with an error telling you to add jsbundling-rails.
 
+## Member actions
+
+Madmin's `member_action` blocks show on each record's page, beside Edit and Delete. They render on the server in a view, like Madmin's own show page, so a block can return anything a view can render: `button_to`, `link_to`, a partial. Only HTML-safe results (helpers like `button_to`, `link_to`, partials) are inserted as markup; a plain string is escaped and shows as text, as in ERB. Links and buttons are styled as the default shadcn Button, so they need no classes, and they post or navigate as normal pages (not Inertia visits).
+
+```ruby
+# app/madmin/resources/user_resource.rb
+member_action do |record|
+  button_to "Login As", main_app.impersonate_user_path(record), method: :post
+end
+```
+
+`member_action(collection: true)` blocks (Madmin's index-row actions) aren't shown yet.
+
 ## Command palette
 
 Press Cmd/Ctrl+K (or click Search in the header) to jump to a page or find a record in any resource. It follows Madmin's own resource settings, plus one option, `search: true`:
