@@ -8,7 +8,7 @@ import Resource from "./app/javascript/components/resource-page"
 import { registry } from "./app/javascript/lib/registry"
 import "./app/javascript/lib/theme"
 
-export { default as Field, Value } from "./app/javascript/components/field"
+export { default as Field, FieldValue, Value } from "./app/javascript/components/field"
 export { default as Filters, indexUrl } from "./app/javascript/components/filters"
 export { buttonClass, inputClass } from "./app/javascript/lib/ui"
 export { default as AdminSidebar } from "./app/javascript/components/admin-sidebar"
@@ -20,10 +20,11 @@ export * from "./app/javascript/components/ui/sidebar"
 export * from "./app/javascript/components/ui/card"
 export * from "./app/javascript/components/ui/chart"
 
-// Boots the admin. Pass components ejected with `rails g madmin_inertia:views`:
-// start({ layout, dashboard, views: { index, "post/show": PostShow } })
-export function start({ layout, dashboard, views = {} } = {}) {
-  Object.assign(registry, { layout, dashboard, views })
+// Boots the admin. Pass components ejected with `rails g madmin_inertia:views`, and the app's own
+// field displays (named by an attribute's `component:` option):
+// start({ layout, dashboard, views: { index, "post/show": PostShow }, components: { TicketMessages } })
+export function start({ layout, dashboard, views = {}, components = {} } = {}) {
+  Object.assign(registry, { layout, dashboard, views, components })
   const Layout = layout || DefaultLayout
   const pages = { "Madmin/Resource": Resource, "Madmin/Dashboard": dashboard || DefaultDashboard, "Madmin/Settings": Settings }
 

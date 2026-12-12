@@ -2252,7 +2252,7 @@ import React27 from "react";
 import { Head as Head3, Link as Link7, router as router4 } from "@inertiajs/react";
 
 // ../app/javascript/lib/registry.js
-var registry = { layout: null, dashboard: null, views: {} };
+var registry = { layout: null, dashboard: null, views: {}, components: {} };
 
 // ../app/javascript/lib/ui.js
 var buttonClass = "inline-flex items-center justify-center rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium hover:bg-neutral-100 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-neutral-700 dark:hover:bg-neutral-800";
@@ -2281,6 +2281,11 @@ function Value({ value }) {
     ] })
   ] });
   return typeof value === "object" ? /* @__PURE__ */ jsx23("pre", { className: "max-w-xl overflow-auto whitespace-pre-wrap break-words text-xs", children: JSON.stringify(value, null, 2) }) : String(value);
+}
+function FieldValue({ field, value, record }) {
+  const Component = field.component && registry.components[field.component];
+  if (field.component && !Component) console.warn(`madmin-inertia: no component "${field.component}" registered with start({ components })`);
+  return Component ? /* @__PURE__ */ jsx23(Component, { value, record, field }) : /* @__PURE__ */ jsx23(Value, { value });
 }
 function Association({ field, value, onChange, id }) {
   const [options, setOptions] = useState6(field.options || []);
@@ -2518,7 +2523,7 @@ function Index({ resource, fields, records, urls, filters, scopes, pagination, f
         filters.sort === field.name ? filters.direction === "asc" ? " \u2191" : " \u2193" : ""
       ] }) : field.label }, field.name)) }) }),
       /* @__PURE__ */ jsxs19("tbody", { className: "divide-y divide-neutral-200 dark:divide-neutral-800", children: [
-        records.map((item) => /* @__PURE__ */ jsx26("tr", { children: fields.map((field, index) => /* @__PURE__ */ jsx26("td", { className: "min-w-32 px-4 py-4", children: index === 0 && (item.values[field.name] === null || typeof item.values[field.name] !== "object") ? /* @__PURE__ */ jsx26(Link6, { href: item.url, className: "font-medium underline underline-offset-4", children: /* @__PURE__ */ jsx26(Value, { value: item.values[field.name] }) }) : /* @__PURE__ */ jsx26(Value, { value: item.values[field.name] }) }, field.name)) }, item.id)),
+        records.map((item) => /* @__PURE__ */ jsx26("tr", { children: fields.map((field, index) => /* @__PURE__ */ jsx26("td", { className: "min-w-32 px-4 py-4", children: index === 0 && (item.values[field.name] === null || typeof item.values[field.name] !== "object") ? /* @__PURE__ */ jsx26(Link6, { href: item.url, className: "font-medium underline underline-offset-4", children: /* @__PURE__ */ jsx26(FieldValue, { field, value: item.values[field.name], record: item }) }) : /* @__PURE__ */ jsx26(FieldValue, { field, value: item.values[field.name], record: item }) }, field.name)) }, item.id)),
         !records.length && /* @__PURE__ */ jsx26("tr", { children: /* @__PURE__ */ jsx26("td", { colSpan: fields.length, className: "p-10 text-center text-neutral-500", children: "No records found." }) })
       ] })
     ] }) }),
@@ -2544,7 +2549,7 @@ import { jsx as jsx27, jsxs as jsxs20 } from "react/jsx-runtime";
 function Show({ fields, record }) {
   return /* @__PURE__ */ jsx27("dl", { className: "divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-900", children: fields.map((field) => /* @__PURE__ */ jsxs20("div", { className: "grid gap-2 p-4 md:grid-cols-[14rem_minmax(0,1fr)]", children: [
     /* @__PURE__ */ jsx27("dt", { className: "text-sm font-medium", children: field.label }),
-    /* @__PURE__ */ jsx27("dd", { className: "min-w-0 break-words text-sm", children: /* @__PURE__ */ jsx27(Value, { value: record.values[field.name] }) })
+    /* @__PURE__ */ jsx27("dd", { className: "min-w-0 break-words text-sm", children: /* @__PURE__ */ jsx27(FieldValue, { field, value: record.values[field.name], record }) })
   ] }, field.name)) });
 }
 
@@ -2586,8 +2591,8 @@ function Resource(props) {
 
 // ../index.jsx
 import { jsx as jsx29 } from "react/jsx-runtime";
-function start({ layout, dashboard, views = {} } = {}) {
-  Object.assign(registry, { layout, dashboard, views });
+function start({ layout, dashboard, views = {}, components = {} } = {}) {
+  Object.assign(registry, { layout, dashboard, views, components });
   const Layout2 = layout || Layout;
   const pages2 = { "Madmin/Resource": Resource, "Madmin/Dashboard": dashboard || Dashboard, "Madmin/Settings": Settings2 };
   createInertiaApp({
@@ -2620,6 +2625,7 @@ export {
   ChartTooltipContent,
   CommandPalette,
   Field,
+  FieldValue,
   Filters,
   Separator,
   Sidebar,
