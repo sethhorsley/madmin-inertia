@@ -109,6 +109,17 @@ module Madmin::InertiaResources
     field.class.field_type == "json" || resource.model.columns_hash[field.attribute_name.to_s].try(:array)
   end
 
+  # The resource's `member_action` blocks, rendered on the server as Madmin's own show page does
+  # (anything a view can render: button_to, link_to, a partial). Shown beside Edit and Delete.
+  # The page inserts this as HTML, so only HTML-safe results (helpers, partials) pass through as
+  # markup; a plain string, which may hold record data, is escaped and shows as text, as in ERB.
+  # @param record [ActiveRecord::Base]
+  # @return [Array<String>] HTML for each action that rendered something
+  def member_actions_html(record)
+    view = view_context
+    resource.member_actions.reject(&:collection?).map { |action| ERB::Util.html_escape(view.instance_exec(record, &action)).to_str }.compact_blank
+  end
+
   # @return [void]
   def render_resource(page)
     fields = resource_fields(page)
@@ -131,6 +142,7 @@ module Madmin::InertiaResources
       )
     else
       props[:record] = record_props(@record, fields, form: %w[new edit].include?(page))
+      props[:actions] = member_actions_html(@record) if page == "show"
     end
     render inertia: "Madmin/Resource", layout: "madmin/inertia", props: admin_props.merge(props)
   end
