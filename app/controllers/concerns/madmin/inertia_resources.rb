@@ -161,7 +161,7 @@ module Madmin::InertiaResources
   def field_props(field, page)
     type = json_field?(field) ? "json" : field.class.field_type
     parameter = field.to_param
-    props = {name: field.attribute_name, key: parameter.is_a?(Hash) ? parameter.keys.first : parameter, type: type, label: field.label, required: field.required?, description: field.options[:description], sortable: resource.sortable_columns.include?(field.attribute_name.to_s)}
+    props = {name: field.attribute_name, key: parameter.is_a?(Hash) ? parameter.keys.first : parameter, type: type, label: field.label, required: field.required?, description: field.options[:description], sortable: resource.sortable_columns.include?(field.attribute_name.to_s), component: field.options[:component]}
     return props unless %w[new edit].include?(page)
 
     if %w[belongs_to has_many].include?(type)

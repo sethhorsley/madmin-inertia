@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react"
 import { Link } from "@inertiajs/react"
 import { buttonClass, inputClass } from "@/lib/ui"
+import { registry } from "@/lib/registry"
 
 export function Value({ value }) {
   if (value === null || value === undefined || value === "") return <span className="text-neutral-500">—</span>
@@ -13,6 +14,14 @@ export function Value({ value }) {
     <div className="flex gap-3">{value.previous_url && <Link href={value.previous_url} preserveScroll className="underline">Previous</Link>}{value.next_url && <Link href={value.next_url} preserveScroll className="underline">Next</Link>}</div>
   </div>
   return typeof value === "object" ? <pre className="max-w-xl overflow-auto whitespace-pre-wrap break-words text-xs">{JSON.stringify(value, null, 2)}</pre> : String(value)
+}
+
+// A field's value on the index and show pages: the app's component when the attribute names one
+// (`component:` option, registered with start({ components })), else the default display.
+export function FieldValue({ field, value, record }) {
+  const Component = field.component && registry.components[field.component]
+  if (field.component && !Component) console.warn(`madmin-inertia: no component "${field.component}" registered with start({ components })`)
+  return Component ? <Component value={value} record={record} field={field} /> : <Value value={value} />
 }
 
 function Association({ field, value, onChange, id }) {

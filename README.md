@@ -81,6 +81,26 @@ end
 
 Give the type (`:integer`, `:string`, ...), since there's no column to infer it from. Computed columns show on the index and stay out of forms unless the options say otherwise (`index: false`, `form: true`), and can't be filtered. Grouped sorts are fine: Madmin's pagination counts them. A block that takes a parameter is still Madmin's config block. `sortable:` works on any attribute, not only computed ones.
 
+## Custom field components
+
+Render a field with your own React component on the index and show pages. Name it with `component:`, and send the data it needs (a computed column's block can return plain data):
+
+```ruby
+attribute :conversation, :json, index: false, label: "Messages", component: "TicketMessages" do
+  record.messages.map { |message| {author: message.author_name, body: message.body} }
+end
+```
+
+Register it by that name when booting the admin; it gets `value`, `record` and `field`:
+
+```jsx
+// app/javascript/madmin.jsx
+import TicketMessages from "./madmin/ticket_messages"
+start({ components: { TicketMessages } })
+```
+
+React escapes what the component renders, so send data rather than HTML. Needs the JS bundle your app builds (see Customizing views); an unregistered name logs a warning and falls back to the default display. `FieldValue` is exported for ejected views that want the same behaviour.
+
 ## Command palette
 
 Press Cmd/Ctrl+K (or click Search in the header) to jump to a page or find a record in any resource. It follows Madmin's own resource settings, plus one option, `search: true`:

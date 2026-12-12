@@ -1,6 +1,6 @@
 import React from "react"
 import { Link, router } from "@inertiajs/react"
-import { Value } from "@/components/field"
+import { FieldValue } from "@/components/field"
 import Filters, { indexUrl } from "@/components/filters"
 import { buttonClass, inputClass } from "@/lib/ui"
 
@@ -23,7 +23,7 @@ export default function Index({ resource, fields, records, urls, filters, scopes
       <table className="w-full text-sm"><caption className="sr-only">{resource.label}</caption><thead className="border-b border-neutral-200 bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-950"><tr>
         {fields.map((field) => <th key={field.name} scope="col" className="whitespace-nowrap px-4 py-3 text-left" aria-sort={filters.sort === field.name ? (filters.direction === "asc" ? "ascending" : "descending") : "none"}>{field.sortable ? <Link href={indexUrl(urls.index, { ...filters, sort: field.name, direction: filters.sort === field.name && filters.direction === "asc" ? "desc" : "asc" }, active_filters)}>{field.label}{filters.sort === field.name ? (filters.direction === "asc" ? " ↑" : " ↓") : ""}</Link> : field.label}</th>)}
       </tr></thead><tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
-        {records.map((item) => <tr key={item.id}>{fields.map((field, index) => <td key={field.name} className="min-w-32 px-4 py-4">{index === 0 && (item.values[field.name] === null || typeof item.values[field.name] !== "object") ? <Link href={item.url} className="font-medium underline underline-offset-4"><Value value={item.values[field.name]} /></Link> : <Value value={item.values[field.name]} />}</td>)}</tr>)}
+        {records.map((item) => <tr key={item.id}>{fields.map((field, index) => <td key={field.name} className="min-w-32 px-4 py-4">{index === 0 && (item.values[field.name] === null || typeof item.values[field.name] !== "object") ? <Link href={item.url} className="font-medium underline underline-offset-4"><FieldValue field={field} value={item.values[field.name]} record={item} /></Link> : <FieldValue field={field} value={item.values[field.name]} record={item} />}</td>)}</tr>)}
         {!records.length && <tr><td colSpan={fields.length} className="p-10 text-center text-neutral-500">No records found.</td></tr>}
       </tbody></table>
     </div>
