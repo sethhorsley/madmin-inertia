@@ -2306,7 +2306,8 @@ function Association({ field, value, onChange, id }) {
       const response = await fetch(url, { headers: { Accept: "application/json" }, signal: controller.signal });
       if (!response.ok) throw new Error("Could not load options.");
       const records = await response.json();
-      setOptions((current) => [...new Map([...current, ...records.map((record) => ({ label: record.name, value: String(record.id) }))].map((option) => [option.value, option])).values()]);
+      const value2 = (record) => field.lookup_global_id ? `${field.lookup_global_id}${record.id}` : String(record.id);
+      setOptions((current) => [...new Map([...current, ...records.map((record) => ({ label: record.name, value: value2(record) }))].map((option) => [option.value, option])).values()]);
     } catch (failure) {
       if (failure.name !== "AbortError") setError(failure.message);
     } finally {

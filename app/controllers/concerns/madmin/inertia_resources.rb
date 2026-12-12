@@ -174,7 +174,7 @@ module Madmin::InertiaResources
     if field.respond_to?(:options_for_select)
       props[:options] = field.options_for_select(@record).to_a.map do |option|
         if type == "polymorphic"
-          {label: option.to_global_id.to_s, value: option.to_global_id.to_s}
+          {label: polymorphic_label(option), value: option.to_global_id.to_s}
         else
           label, value = option.is_a?(Array) ? option : [option, option]
           {label: label.to_s, value: value.to_s}
@@ -182,10 +182,33 @@ module Madmin::InertiaResources
       end
     end
     props[:lookup] = field.index_path if field.respond_to?(:index_path)
+    if type == "polymorphic" && (lookup = polymorphic_lookup(field))
+      props[:lookup] = lookup.index_path
+      # Search returns ids; the form submits GlobalIDs, built from this prefix.
+      props[:lookup_global_id] = "gid://#{GlobalID.app}/#{lookup.model.name}/"
+    end
     props[:readonly] = readonly_field?(field)
     props
   rescue ActiveRecord::InverseOfAssociationNotFoundError => error
     props.merge(readonly: true, description: error.message)
+  end
+
+  # A polymorphic choice by its resource's display name, else its GlobalID.
+  # @param record [ActiveRecord::Base]
+  # @return [String]
+  def polymorphic_label(record)
+    related = Madmin.resource_for(record)
+    "#{related.display_name(record)} (#{related.friendly_name})"
+  rescue Madmin::MissingResource
+    record.to_global_id.to_s
+  end
+
+  # The Madmin resource a polymorphic field searches, from its `lookup:` option (a model or its name).
+  # @return [Class, nil] a Madmin::Resource
+  def polymorphic_lookup(field)
+    model = field.options[:lookup]
+    model = model.safe_constantize if model.is_a?(String)
+    "#{model.name}Resource".safe_constantize if model
   end
 
   # @return [Boolean]
