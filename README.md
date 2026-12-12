@@ -101,6 +101,15 @@ start({ components: { TicketMessages } })
 
 React escapes what the component renders, so send data rather than HTML. Needs the JS bundle your app builds (see Customizing views); an unregistered name logs a warning and falls back to the default display. `FieldValue` is exported for ejected views that want the same behaviour.
 
+## Polymorphic associations
+
+Choices show each record's display name. Madmin lists only the current record unless you pass `collection:`; for a model with too many records to list, `lookup:` adds the same search box `belongs_to` fields have, over that model's Madmin index:
+
+```ruby
+attribute :tenant, collection: -> { Account.where(issuer: true).order(:name) }
+attribute :user, lookup: "User"
+```
+
 ## Command palette
 
 Press Cmd/Ctrl+K (or click Search in the header) to jump to a page or find a record in any resource. It follows Madmin's own resource settings, plus one option, `search: true`:
