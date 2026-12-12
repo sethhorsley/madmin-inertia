@@ -34,6 +34,16 @@ module Madmin::InertiaResources
 
   private
 
+  # Sorting by an attribute with a `sortable:` block runs it (see MadminInertia::ComputedAttributes)
+  # instead of ordering by a column.
+  # @return [ActiveRecord::Relation]
+  def scoped_resources
+    sortable = sort_column.presence && resource.get_attribute(sort_column.to_sym)&.field&.options&.dig(:sortable)
+    return super unless sortable.respond_to?(:call)
+
+    MadminInertia::ComputedAttributes::SortContext.new(super.unscope(:order), sort_direction.to_sym).instance_exec(&sortable)
+  end
+
   # Reads the compact filters[column][operator]=value shape that `indexUrl` writes
   # (several values: [operator][]=value), falling back to Madmin's filters[][column] list.
   # Madmin::Filter still drops unknown columns, operators and uncastable values.

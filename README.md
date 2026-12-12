@@ -68,6 +68,19 @@ end
 
 `member_action(collection: true)` blocks (Madmin's index-row actions) aren't shown yet.
 
+## Computed columns
+
+Columns worked out from the record instead of read from a database column. A block without parameters gives the column's value (`record` is the row); `sortable:` makes it sortable, with `query` (the index's scope, search and filters applied, unordered) and `direction` (`:asc` or `:desc`):
+
+```ruby
+attribute :message_count, :integer, label: "Messages",
+  sortable: -> { query.left_joins(:messages).group(:id).order(Message.arel_table[:id].count.public_send(direction)) } do
+  record.messages.size
+end
+```
+
+Give the type (`:integer`, `:string`, ...), since there's no column to infer it from. Computed columns show on the index and stay out of forms unless the options say otherwise (`index: false`, `form: true`), and can't be filtered. Grouped sorts are fine: Madmin's pagination counts them. A block that takes a parameter is still Madmin's config block. `sortable:` works on any attribute, not only computed ones.
+
 ## Command palette
 
 Press Cmd/Ctrl+K (or click Search in the header) to jump to a page or find a record in any resource. It follows Madmin's own resource settings, plus one option, `search: true`:
