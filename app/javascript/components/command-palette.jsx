@@ -4,6 +4,7 @@ import { Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { searchUrl, settingsUrl } from "@/lib/admin-urls"
 
 const MIN_LENGTH = 2
 
@@ -13,14 +14,15 @@ const SIZING = "**:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group-heading
 const RESET = "border-0 px-0 shadow-none ring-0 focus:border-0 focus:ring-0"
 
 // Admin pages the palette can jump to without a request.
-const pages = (admin) => {
-  const all = [{ label: "Dashboard", url: admin.dashboard }, ...admin.navigation.flatMap((item) => item.url ? [item] : item.children), { label: "Settings", url: admin.settings }]
+const pages = (adminLayout) => {
+  const all = [{ label: "Dashboard", url: adminLayout.root_url }, ...adminLayout.menu.flatMap((item) => item.url ? [item] : item.children), { label: "Settings", url: settingsUrl(adminLayout) }]
   return all.filter((page, index) => all.findIndex((other) => other.url === page.url) === index)
 }
 
-// Cmd/Ctrl+K opens it. With nothing typed it lists every page (the tables); typing filters pages in the browser; records come from the server (admin.search), which applies each
+// Cmd/Ctrl+K opens it. With nothing typed it lists every page (the tables); typing filters pages in the browser; records come from the server (the gem's search endpoint, searchUrl), which applies each
 // resource's own Madmin rules: `menu false`, `searchable:` on attributes and `display_name(record)`.
-export default function CommandPalette({ admin }) {
+export default function CommandPalette({ adminLayout }) {
+  const endpoint = searchUrl(adminLayout)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
   const [records, setRecords] = useState([])
@@ -41,17 +43,17 @@ export default function CommandPalette({ admin }) {
     setSearching(true)
     const controller = new AbortController()
     const timer = setTimeout(() => {
-      fetch(`${admin.search}?q=${encodeURIComponent(term)}`, { headers: { Accept: "application/json" }, signal: controller.signal })
+      fetch(`${endpoint}?q=${encodeURIComponent(term)}`, { headers: { Accept: "application/json" }, signal: controller.signal })
         .then((response) => response.ok ? response.json() : { results: [] })
         .then((data) => { setRecords(data.results); setSearching(false) })
         .catch((error) => { if (error.name !== "AbortError") setSearching(false) })
     }, 300)
     return () => { clearTimeout(timer); controller.abort() }
-  }, [term, ready, admin.search])
+  }, [term, ready, endpoint])
 
   const close = (nextOpen) => { setOpen(nextOpen); if (!nextOpen) { setQuery(""); setRecords([]) } }
   const go = (url) => { close(false); router.visit(url) }
-  const matchingPages = pages(admin).filter((page) => page.label.toLowerCase().includes(term.toLowerCase()))
+  const matchingPages = pages(adminLayout).filter((page) => page.label.toLowerCase().includes(term.toLowerCase()))
   const groups = records.reduce((all, record) => ({ ...all, [record.group]: [...(all[record.group] || []), record] }), {})
 
   return <>

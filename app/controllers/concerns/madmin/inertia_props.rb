@@ -1,4 +1,4 @@
-# Props shared by every React page: menu, flash and upload endpoints.
+# Props shared by every React page: the admin layout's data, flash and upload endpoints.
 module Madmin::InertiaProps
   private
 
@@ -9,7 +9,9 @@ module Madmin::InertiaProps
       navigation << {label: item.label, url: item.url, children: item.items.map { |child| {label: child.label, url: child.url} }}
     end
     {
-      admin: {name: Madmin.site_name, dashboard: main_app.madmin_root_path, settings: main_app.madmin_settings_path, search: main_app.madmin_search_path, navigation: navigation}.merge(admin_user_props),
+      # What the layout draws: the site name, the admin root (the gem's settings and
+      # search urls are under it, see admin-urls.js), the menu and the signed-in user.
+      admin_layout: {site_name: Madmin.site_name, root_url: main_app.madmin_root_path, menu: navigation, user: admin_layout_user},
       flash: flash.to_hash.slice("notice", "alert"),
       uploads: uploads_props
     }
@@ -23,8 +25,14 @@ module Madmin::InertiaProps
     {direct: main_app.rails_direct_uploads_path, blob: main_app.rails_service_blob_path(":signed_id", ":filename")}
   end
 
+  # @return [Hash, nil] {name:, email:, logout_url:} from the host's admin_user_props
+  def admin_layout_user
+    props = admin_user_props
+    props[:user]&.merge(logout_url: props[:logout])
+  end
+
   # Host hook for the signed-in user and logout path.
-  # @return [Hash]
+  # @return [Hash] {user: {name:, email:}, logout: path}, or {} when signed out
   def admin_user_props
     {}
   end

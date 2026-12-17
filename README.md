@@ -128,11 +128,16 @@ The palette searches only columns marked `search: true`; a resource with none is
 
 ## Host contract
 
+- Every admin page gets an `admin_layout` prop, the data the layout draws: `{site_name:, root_url:, menu:, user: {name:, email:, logout_url:}}` (`user` is `null` when signed out). The gem's settings and search pages are under `root_url`; ejected components get their urls from `settingsUrl(admin_layout)` and `searchUrl(admin_layout)`, exported from `madmin-inertia`.
 - Optionally define a private `admin_user_props` in `Madmin::ApplicationController` returning `{user: {name:, email:}, logout: path}` to show the signed-in user in the default layout.
 - Define your own `Madmin::DashboardController#show` to replace the gem's dashboard (the gem only supplies one when the app has none).
 - `Field`, `Value`, `Filters`, `indexUrl`, `buttonClass` and `inputClass` are exported from `madmin-inertia` for ejected components.
 - Override `layouts/madmin/inertia` if your asset names differ (default loads `application` CSS and the `madmin` JS bundle).
 
+
+### Upgrading ejected components
+
+The shared prop was `admin` (`{name, dashboard, settings, search, navigation, user, logout}`) and is now `admin_layout`. In an ejected layout, dashboard or view: read `admin_layout` instead of `admin`, and use `site_name` for `name`, `root_url` for `dashboard`, `menu` for `navigation`, `settingsUrl(admin_layout)` and `searchUrl(admin_layout)` for `settings` and `search`, and `user.logout_url` for `logout`. The gem's `AdminSidebar`, `Breadcrumbs` and `CommandPalette` take it as `adminLayout`.
 ## Without Inertia
 
 Leave the gem out of the Gemfile; Madmin renders its own ERB pages.

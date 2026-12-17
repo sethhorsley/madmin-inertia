@@ -7,12 +7,12 @@ import { setTheme, useTheme } from "@/lib/theme"
 
 const THEMES = { light: Sun, dark: Moon, system: Monitor }
 
-export default function Settings({ admin }) {
+export default function Settings({ admin_layout: adminLayout }) {
   const theme = useTheme()
   const variant = useSidebarVariant()
 
   return <>
-    <Head title={`Settings - ${admin.name} Admin`} />
+    <Head title={`Settings - ${adminLayout.site_name} Admin`} />
     <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
     <section className="space-y-3">
       <h2 className="text-lg font-medium">Appearance</h2>
@@ -28,9 +28,9 @@ export default function Settings({ admin }) {
         {[["inset", "Inset"], ["sidebar", "Standard"]].map(([value, label]) => <Button key={value} type="button" variant={variant === value ? "default" : "outline"} aria-pressed={variant === value} onClick={() => setSidebarVariant(value)}>{label}</Button>)}
       </div>
     </section>
-    {admin.user && <section className="space-y-3">
+    {adminLayout.user && <section className="space-y-3">
       <h2 className="text-lg font-medium">Account</h2>
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm"><dt className="text-muted-foreground">Name</dt><dd>{admin.user.name}</dd><dt className="text-muted-foreground">Email</dt><dd>{admin.user.email}</dd></dl>
+      <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm"><dt className="text-muted-foreground">Name</dt><dd>{adminLayout.user.name}</dd><dt className="text-muted-foreground">Email</dt><dd>{adminLayout.user.email}</dd></dl>
     </section>}
   </>
 }
