@@ -1,5 +1,6 @@
 import React from "react"
 import { usePage } from "@inertiajs/react"
+import { useAdminLayout } from "@/lib/admin-layout"
 import AdminSidebar from "@/components/admin-sidebar"
 import Breadcrumbs from "@/components/breadcrumbs"
 import CommandPalette from "@/components/command-palette"
@@ -8,7 +9,8 @@ import { Separator } from "@/components/ui/separator"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 
 export default function Layout({ children }) {
-  const { admin_layout: adminLayout, flash } = usePage().props
+  const { flash } = usePage().props
+  const adminLayout = useAdminLayout()
   const path = usePage().url.split("?")[0]
 
   return <SidebarProvider>

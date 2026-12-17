@@ -13,6 +13,16 @@ class EjectableTest < Minitest::Test
     assert_equal 'import { buttonClass } from "madmin-inertia"', rewrite('import { buttonClass } from "@/lib/ui"')
   end
 
+  # The default layout reads the menu through useAdminLayout; an ejected copy must import it from the package.
+  def test_layout_hooks_come_from_the_package
+    assert_equal 'import { useAdminLayout } from "madmin-inertia"', rewrite('import { useAdminLayout } from "@/lib/admin-layout"')
+    assert_equal 'import { searchUrl, settingsUrl } from "madmin-inertia"', rewrite('import { searchUrl, settingsUrl } from "@/lib/admin-urls"')
+  end
+
+  def test_internal_lib_modules_are_untouched
+    assert_equal 'import { trail } from "@/lib/navigation"', rewrite('import { trail } from "@/lib/navigation"')
+  end
+
   def test_other_imports_are_untouched
     assert_equal 'import x from "./local"', rewrite('import x from "./local"')
   end

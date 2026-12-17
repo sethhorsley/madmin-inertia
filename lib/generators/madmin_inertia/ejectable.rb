@@ -8,7 +8,8 @@ module MadminInertia
     # registered with `start()` in app/javascript/madmin.jsx. Importmap apps have no compiler for JSX.
     module Ejectable
       # `@/` imports of the gem's shared pieces, which ejected files take from the package instead.
-      GEM_IMPORT = %r{(?:@/components/(?:ui/)?[\w-]+|@/lib/ui)}.source
+      # Gem modules an ejected file may import; each one's names are exported from the package (index.jsx).
+      GEM_IMPORT = %r{(?:@/components/(?:ui/)?[\w-]+|@/lib/(?:ui|admin-layout|admin-urls))}.source
       ENTRY = "app/javascript/madmin.jsx"
       SOURCE = File.expand_path("../../../app/javascript", __dir__)
 

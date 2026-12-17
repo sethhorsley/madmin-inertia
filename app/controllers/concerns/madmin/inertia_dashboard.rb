@@ -7,7 +7,7 @@ module Madmin::InertiaDashboard
   def show
     resources = Madmin.resources.reject { |resource| resource.menu_options == false }
     counts = resources.map { |resource| {label: resource.friendly_name.pluralize, value: resource.model.count, url: resource.index_path} }
-    render inertia: "Madmin/Dashboard", layout: "madmin/inertia", props: admin_props.merge(counts: counts, chart: activity_chart(resources))
+    render inertia: "Madmin/Dashboard", props: {counts: counts, chart: activity_chart(resources)}
   end
 
   private
