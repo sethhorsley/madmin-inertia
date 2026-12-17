@@ -424,12 +424,14 @@ function Dashboard({ admin_layout: adminLayout, counts, chart }) {
 
 // ../app/javascript/layouts/admin-layout.jsx
 import React20 from "react";
+import { usePage as usePage2 } from "@inertiajs/react";
+
+// ../app/javascript/lib/admin-layout.js
+import { useMemo as useMemo3 } from "react";
 import { usePage } from "@inertiajs/react";
 
-// ../app/javascript/components/admin-sidebar.jsx
-import React13, { useState as useState4 } from "react";
-import { Link as Link2 } from "@inertiajs/react";
-import { ChevronRight, ChevronsUpDown, Folder, LayoutDashboard, LogOut, Settings, ShieldCheck, User } from "lucide-react";
+// ../app/javascript/lib/registry.js
+var registry = { layout: null, dashboard: null, views: {}, components: {}, menuItems: [] };
 
 // ../app/javascript/lib/navigation.js
 var isActive = (item, path, dashboard) => Boolean(item.url) && item.url !== dashboard && (path === item.url || path.startsWith(`${item.url}/`));
@@ -442,6 +444,33 @@ function trail(navigation, path, dashboard) {
   }
   return [];
 }
+function addMenuItems(navigation, items = []) {
+  const merged = navigation.map((item) => ({ ...item, children: [...item.children] }));
+  const listed = new Set(merged.flatMap((item) => [item.url, ...item.children.map((child) => child.url)]));
+  for (const { label, url, parent } of items) {
+    if (listed.has(url)) continue;
+    listed.add(url);
+    if (!parent) {
+      merged.push({ label, url, children: [] });
+      continue;
+    }
+    let group = merged.find((item) => !item.url && item.label === parent);
+    if (!group) merged.push(group = { label: parent, url: null, children: [] });
+    group.children.push({ label, url });
+  }
+  return merged;
+}
+
+// ../app/javascript/lib/admin-layout.js
+function useAdminLayout() {
+  const { admin_layout: adminLayout } = usePage().props;
+  return useMemo3(() => ({ ...adminLayout, menu: addMenuItems(adminLayout.menu, registry.menuItems) }), [adminLayout]);
+}
+
+// ../app/javascript/components/admin-sidebar.jsx
+import React13, { useState as useState4 } from "react";
+import { Link as Link2 } from "@inertiajs/react";
+import { ChevronRight, ChevronsUpDown, Folder, LayoutDashboard, LogOut, Settings, ShieldCheck, User } from "lucide-react";
 
 // ../app/javascript/lib/admin-urls.js
 var settingsUrl = (adminLayout) => `${adminLayout.root_url}/settings`;
@@ -2192,8 +2221,9 @@ function ThemeToggle() {
 // ../app/javascript/layouts/admin-layout.jsx
 import { jsx as jsx21, jsxs as jsxs14 } from "react/jsx-runtime";
 function Layout({ children }) {
-  const { admin_layout: adminLayout, flash } = usePage().props;
-  const path = usePage().url.split("?")[0];
+  const { flash } = usePage2().props;
+  const adminLayout = useAdminLayout();
+  const path = usePage2().url.split("?")[0];
   return /* @__PURE__ */ jsxs14(SidebarProvider, { children: [
     /* @__PURE__ */ jsx21(AdminSidebar, { adminLayout, path }),
     /* @__PURE__ */ jsxs14(SidebarInset, { children: [
@@ -2256,9 +2286,6 @@ function Settings2({ admin_layout: adminLayout }) {
 // ../app/javascript/components/resource-page.jsx
 import React27 from "react";
 import { Head as Head3, Link as Link7, router as router4 } from "@inertiajs/react";
-
-// ../app/javascript/lib/registry.js
-var registry = { layout: null, dashboard: null, views: {}, components: {} };
 
 // ../app/javascript/lib/ui.js
 var buttonClass = "inline-flex items-center justify-center rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium hover:bg-neutral-100 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-neutral-700 dark:hover:bg-neutral-800";
@@ -2596,15 +2623,25 @@ function Resource(props) {
   ] });
 }
 
+// ../app/javascript/lib/pages.js
+function pageMap(pages2) {
+  const entries = Array.isArray(pages2) ? pages2.map(({ filename, module }) => [filename, module]) : Object.entries(pages2);
+  return Object.fromEntries(entries.map(([key, value]) => [
+    key.replace(/^\.?\/?/, "").replace(/^(.*\/)?pages\//, "").replace(/\.[jt]sx?$/, ""),
+    value?.default ?? value
+  ]));
+}
+
 // ../index.jsx
 import { jsx as jsx29 } from "react/jsx-runtime";
-function start({ layout, dashboard, views = {}, components = {} } = {}) {
-  Object.assign(registry, { layout, dashboard, views, components });
+function start({ layout, dashboard, views = {}, components = {}, pages: pages2 = {}, menuItems = [] } = {}) {
+  Object.assign(registry, { layout, dashboard, views, components, menuItems });
   const Layout2 = layout || Layout;
-  const pages2 = { "Madmin/Resource": Resource, "Madmin/Dashboard": dashboard || Dashboard, "Madmin/Settings": Settings2 };
+  const builtIns = { "Madmin/Resource": Resource, "Madmin/Dashboard": dashboard || Dashboard, "Madmin/Settings": Settings2 };
+  const allPages = { ...pageMap(pages2), ...builtIns };
   createInertiaApp({
     resolve: (name) => {
-      const page = pages2[name];
+      const page = allPages[name];
       if (!page) throw new Error(`Unknown admin page: ${name}`);
       page.layout = (children) => /* @__PURE__ */ jsx29(Layout2, { children });
       return page;
@@ -2660,11 +2697,13 @@ export {
   SidebarTrigger,
   ThemeToggle,
   Value,
+  addMenuItems,
   buttonClass,
   indexUrl,
   inputClass,
   searchUrl,
   settingsUrl,
   start,
+  useAdminLayout,
   useSidebar
 };

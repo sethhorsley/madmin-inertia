@@ -154,7 +154,7 @@ module Madmin::InertiaResources
       props[:record] = record_props(@record, fields, form: %w[new edit].include?(page))
       props[:actions] = member_actions_html(@record) if page == "show"
     end
-    render inertia: "Madmin/Resource", layout: "madmin/inertia", props: admin_props.merge(props)
+    render inertia: "Madmin/Resource", props: props
   end
 
   # @return [Hash]

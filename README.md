@@ -101,6 +101,55 @@ start({ components: { TicketMessages } })
 
 React escapes what the component renders, so send data rather than HTML. Needs the JS bundle your app builds (see Customizing views); an unregistered name logs a warning and falls back to the default display. `FieldValue` is exported for ejected views that want the same behaviour.
 
+## Custom pages
+
+An admin page that isn't a Madmin resource (a report, a queue, a tool) is an ordinary Inertia Rails action under `Madmin::ApplicationController`. Every Inertia render there gets the admin layout and its shared props (`admin_layout`, `flash`), so the action only sends its own data, and the component name follows Inertia Rails' convention, `controller_path/action`:
+
+```ruby
+# config/routes/madmin.rb (inside namespace :madmin)
+resources :reports, only: :index
+
+# app/controllers/madmin/reports_controller.rb
+class Madmin::ReportsController < Madmin::ApplicationController
+  def index
+    render inertia: {reports: Report.recent.as_json, export_url: madmin_reports_path(format: :csv)}
+  end   # renders "madmin/reports/index"
+end
+```
+
+Put the page at the matching path and pass your pages to `start`:
+
+```jsx
+// app/javascript/pages/madmin/reports/index.jsx
+export default function ReportsIndex({ reports, export_url }) { ... }
+
+// app/javascript/madmin.jsx
+import pages from "./pages/madmin/**/*.jsx"                             // esbuild-rails glob
+// const pages = import.meta.glob("./pages/madmin/**/*.jsx", { eager: true })   // Vite
+start({ pages })
+```
+
+`pages` can be either glob, or a plain `{ "madmin/reports/index": ReportsIndex }` map; a file's path after `pages/`, without its extension, is its name. Send any URL the page needs from the controller, built with route helpers. The gem's own pages (`Madmin/Resource`, `Madmin/Dashboard`, `Madmin/Settings`) can't be replaced here; use `layout:`, `dashboard:` and `views:` for those. Needs the JS bundle your app builds (see Customizing views).
+
+## Menu items
+
+The sidebar draws Madmin's menu. Add an item for a custom page on the server, with a route helper:
+
+```ruby
+# config/initializers/madmin.rb
+Rails.application.config.to_prepare do
+  Madmin.menu.add label: "Reports", url: Rails.application.routes.url_helpers.madmin_reports_path, parent: "System"
+end
+```
+
+or in JS when booting the admin, with the same fields:
+
+```jsx
+start({ menuItems: [{ label: "Reports", url: "/madmin/reports", parent: "System" }] })
+```
+
+`parent` is the sidebar group (created if missing); leave it out for a top-level item. An item whose url the menu already has is skipped. The default layout's sidebar, breadcrumbs and command palette all show JS items. An ejected layout should draw from `useAdminLayout()` (exported from `madmin-inertia`) instead of `usePage().props.admin_layout`, which holds only the server's menu: it returns that shared prop with the JS items added.
+
 ## Polymorphic associations
 
 Choices show each record's display name. Madmin lists only the current record unless you pass `collection:`; for a model with too many records to list, `lookup:` adds the same search box `belongs_to` fields have, over that model's Madmin index:
@@ -131,7 +180,7 @@ The palette searches only columns marked `search: true`; a resource with none is
 - Every admin page gets an `admin_layout` prop, the data the layout draws: `{site_name:, root_url:, menu:, user: {name:, email:, logout_url:}}` (`user` is `null` when signed out). The gem's settings and search pages are under `root_url`; ejected components get their urls from `settingsUrl(admin_layout)` and `searchUrl(admin_layout)`, exported from `madmin-inertia`.
 - Optionally define a private `admin_user_props` in `Madmin::ApplicationController` returning `{user: {name:, email:}, logout: path}` to show the signed-in user in the default layout.
 - Define your own `Madmin::DashboardController#show` to replace the gem's dashboard (the gem only supplies one when the app has none).
-- `Field`, `Value`, `Filters`, `indexUrl`, `buttonClass` and `inputClass` are exported from `madmin-inertia` for ejected components.
+- `Field`, `Value`, `Filters`, `indexUrl`, `buttonClass`, `inputClass`, `settingsUrl`, `searchUrl`, `useAdminLayout` and `addMenuItems` are exported from `madmin-inertia` for ejected components.
 - Override `layouts/madmin/inertia` if your asset names differ (default loads `application` CSS and the `madmin` JS bundle).
 
 

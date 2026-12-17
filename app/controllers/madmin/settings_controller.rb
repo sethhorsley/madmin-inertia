@@ -3,6 +3,6 @@ class Madmin::SettingsController < Madmin::ApplicationController
   # GET /madmin/settings
   # @return [void]
   def show
-    render inertia: "Madmin/Settings", layout: "madmin/inertia", props: admin_props
+    render inertia: "Madmin/Settings"
   end
 end

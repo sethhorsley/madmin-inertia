@@ -1,5 +1,20 @@
-# Props shared by every React page: the admin layout's data, flash and upload endpoints.
+# Every Inertia render in a Madmin controller gets the admin layout and the props
+# it draws from (admin_layout, flash, uploads), shared with inertia_share, so the
+# app's own admin pages are plain Inertia Rails actions:
+#   class Madmin::ReportsController < Madmin::ApplicationController
+#     def index
+#       render inertia: {reports: Report.recent.as_json}   # component "madmin/reports/index"
+#     end
+#   end
+# The layout is set for Inertia renders only, so ERB pages keep Madmin's own.
 module Madmin::InertiaProps
+  extend ActiveSupport::Concern
+
+  included do
+    inertia_config layout: "madmin/inertia"
+    inertia_share { admin_props }
+  end
+
   private
 
   # @return [Hash]
