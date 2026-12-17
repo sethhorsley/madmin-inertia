@@ -44,9 +44,9 @@ function ActivityChart({ chart }) {
   </Card>
 }
 
-export default function Dashboard({ admin, counts, chart }) {
+export default function Dashboard({ admin_layout: adminLayout, counts, chart }) {
   return <>
-    <Head title={`Dashboard - ${admin.name} Admin`} />
+    <Head title={`Dashboard - ${adminLayout.site_name} Admin`} />
     <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
     <div className="grid gap-4 sm:grid-cols-3">
       {counts.map((count) => <Link key={count.label} href={count.url} className="rounded-xl border bg-card p-4 text-card-foreground transition-colors hover:bg-accent hover:text-accent-foreground">

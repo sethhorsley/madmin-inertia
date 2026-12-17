@@ -410,9 +410,9 @@ function ActivityChart({ chart }) {
     ] }) }) })
   ] });
 }
-function Dashboard({ admin, counts, chart }) {
+function Dashboard({ admin_layout: adminLayout, counts, chart }) {
   return /* @__PURE__ */ jsxs2(Fragment2, { children: [
-    /* @__PURE__ */ jsx3(Head, { title: `Dashboard - ${admin.name} Admin` }),
+    /* @__PURE__ */ jsx3(Head, { title: `Dashboard - ${adminLayout.site_name} Admin` }),
     /* @__PURE__ */ jsx3("h1", { className: "text-2xl font-semibold tracking-tight", children: "Dashboard" }),
     /* @__PURE__ */ jsx3("div", { className: "grid gap-4 sm:grid-cols-3", children: counts.map((count) => /* @__PURE__ */ jsxs2(Link, { href: count.url, className: "rounded-xl border bg-card p-4 text-card-foreground transition-colors hover:bg-accent hover:text-accent-foreground", children: [
       /* @__PURE__ */ jsx3("p", { className: "text-sm text-muted-foreground", children: count.label }),
@@ -442,6 +442,10 @@ function trail(navigation, path, dashboard) {
   }
   return [];
 }
+
+// ../app/javascript/lib/admin-urls.js
+var settingsUrl = (adminLayout) => `${adminLayout.root_url}/settings`;
+var searchUrl = (adminLayout) => `${adminLayout.root_url}/search`;
 
 // ../app/javascript/lib/sidebar-variant.js
 import { useSyncExternalStore } from "react";
@@ -1606,22 +1610,22 @@ function namespaced(children) {
   }
   return entries;
 }
-function NavLink({ admin, item, children, ...props }) {
-  return item.url?.startsWith(admin.dashboard) ? /* @__PURE__ */ jsx14(Link2, { href: item.url, ...props, children }) : /* @__PURE__ */ jsx14("a", { href: item.url || "#", ...props, children });
+function NavLink({ adminLayout, item, children, ...props }) {
+  return item.url?.startsWith(adminLayout.root_url) ? /* @__PURE__ */ jsx14(Link2, { href: item.url, ...props, children }) : /* @__PURE__ */ jsx14("a", { href: item.url || "#", ...props, children });
 }
-function Leaf({ admin, item, active }) {
-  return /* @__PURE__ */ jsx14(SidebarMenuSubItem, { children: /* @__PURE__ */ jsx14(SidebarMenuSubButton, { asChild: true, isActive: active, children: /* @__PURE__ */ jsx14(NavLink, { admin, item, children: /* @__PURE__ */ jsx14("span", { children: item.label }) }) }) });
+function Leaf({ adminLayout, item, active }) {
+  return /* @__PURE__ */ jsx14(SidebarMenuSubItem, { children: /* @__PURE__ */ jsx14(SidebarMenuSubButton, { asChild: true, isActive: active, children: /* @__PURE__ */ jsx14(NavLink, { adminLayout, item, children: /* @__PURE__ */ jsx14("span", { children: item.label }) }) }) });
 }
-function Namespace({ admin, entry, active, forceOpen }) {
+function Namespace({ adminLayout, entry, active, forceOpen }) {
   return /* @__PURE__ */ jsx14(Collapsible, { defaultOpen: entry.children.some(active), open: forceOpen || void 0, asChild: true, className: "group/namespace", children: /* @__PURE__ */ jsxs7(SidebarMenuSubItem, { children: [
     /* @__PURE__ */ jsx14(CollapsibleTrigger, { asChild: true, children: /* @__PURE__ */ jsxs7(SidebarMenuSubButton, { className: "w-full cursor-pointer", children: [
       /* @__PURE__ */ jsx14("span", { children: entry.label }),
       /* @__PURE__ */ jsx14(ChevronRight, { className: "ml-auto transition-transform duration-200 group-data-[state=open]/namespace:rotate-90" })
     ] }) }),
-    /* @__PURE__ */ jsx14(CollapsibleContent, { children: /* @__PURE__ */ jsx14(SidebarMenuSub, { children: entry.children.map((child) => /* @__PURE__ */ jsx14(Leaf, { admin, item: child, active: active(child) }, child.url)) }) })
+    /* @__PURE__ */ jsx14(CollapsibleContent, { children: /* @__PURE__ */ jsx14(SidebarMenuSub, { children: entry.children.map((child) => /* @__PURE__ */ jsx14(Leaf, { adminLayout, item: child, active: active(child) }, child.url)) }) })
   ] }) });
 }
-function Section({ admin, item, active, forceOpen }) {
+function Section({ adminLayout, item, active, forceOpen }) {
   const { open, setOpen } = useSidebar();
   const [expanded, setExpanded] = useState4(item.children.some(active));
   return /* @__PURE__ */ jsx14(Collapsible, { asChild: true, open: expanded || forceOpen, onOpenChange: (value) => {
@@ -1633,12 +1637,13 @@ function Section({ admin, item, active, forceOpen }) {
       /* @__PURE__ */ jsx14("span", { children: item.label }),
       /* @__PURE__ */ jsx14(ChevronRight, { className: "ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" })
     ] }) }),
-    /* @__PURE__ */ jsx14(CollapsibleContent, { children: /* @__PURE__ */ jsx14(SidebarMenuSub, { children: namespaced(item.children).map((entry) => entry.children ? /* @__PURE__ */ jsx14(Namespace, { admin, entry, active, forceOpen }, entry.label) : /* @__PURE__ */ jsx14(Leaf, { admin, item: entry, active: active(entry) }, entry.url)) }) })
+    /* @__PURE__ */ jsx14(CollapsibleContent, { children: /* @__PURE__ */ jsx14(SidebarMenuSub, { children: namespaced(item.children).map((entry) => entry.children ? /* @__PURE__ */ jsx14(Namespace, { adminLayout, entry, active, forceOpen }, entry.label) : /* @__PURE__ */ jsx14(Leaf, { adminLayout, item: entry, active: active(entry) }, entry.url)) }) })
   ] }) });
 }
-function NavUser({ admin }) {
+function NavUser({ adminLayout }) {
   const { isMobile } = useSidebar();
-  const { user, logout } = admin;
+  const { user } = adminLayout;
+  const logout = user?.logout_url;
   const token = document.querySelector('meta[name="csrf-token"]')?.content;
   const name = user?.name || "Profile";
   return /* @__PURE__ */ jsx14(SidebarMenu, { children: /* @__PURE__ */ jsx14(SidebarMenuItem, { children: /* @__PURE__ */ jsxs7(DropdownMenu, { children: [
@@ -1658,7 +1663,7 @@ function NavUser({ admin }) {
         ] }) }),
         /* @__PURE__ */ jsx14(DropdownMenuSeparator, {})
       ] }),
-      /* @__PURE__ */ jsx14(DropdownMenuItem, { asChild: true, children: /* @__PURE__ */ jsxs7(Link2, { href: admin.settings, children: [
+      /* @__PURE__ */ jsx14(DropdownMenuItem, { asChild: true, children: /* @__PURE__ */ jsxs7(Link2, { href: settingsUrl(adminLayout), children: [
         /* @__PURE__ */ jsx14(Settings, {}),
         "Settings"
       ] }) }),
@@ -1676,18 +1681,18 @@ function NavUser({ admin }) {
     ] })
   ] }) }) });
 }
-function AdminSidebar({ admin, path }) {
+function AdminSidebar({ adminLayout, path }) {
   const [search, setSearch] = useState4("");
   const variant = useSidebarVariant();
-  const active = (item) => isActive(item, path, admin.dashboard);
+  const active = (item) => isActive(item, path, adminLayout.root_url);
   const matches = (item) => item.label.toLowerCase().includes(search.toLowerCase());
-  const navigation = admin.navigation.filter((item) => matches(item) || item.children.some(matches));
+  const navigation = adminLayout.menu.filter((item) => matches(item) || item.children.some(matches));
   return /* @__PURE__ */ jsxs7(Sidebar, { variant, collapsible: "icon", children: [
     /* @__PURE__ */ jsxs7(SidebarHeader, { children: [
-      /* @__PURE__ */ jsx14(SidebarMenu, { children: /* @__PURE__ */ jsx14(SidebarMenuItem, { children: /* @__PURE__ */ jsx14(SidebarMenuButton, { size: "lg", asChild: true, children: /* @__PURE__ */ jsxs7(Link2, { href: admin.dashboard, children: [
+      /* @__PURE__ */ jsx14(SidebarMenu, { children: /* @__PURE__ */ jsx14(SidebarMenuItem, { children: /* @__PURE__ */ jsx14(SidebarMenuButton, { size: "lg", asChild: true, children: /* @__PURE__ */ jsxs7(Link2, { href: adminLayout.root_url, children: [
         /* @__PURE__ */ jsx14("div", { className: "flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground", children: /* @__PURE__ */ jsx14(ShieldCheck, { className: "size-4" }) }),
         /* @__PURE__ */ jsxs7("div", { className: "grid flex-1 text-left text-sm leading-tight", children: [
-          /* @__PURE__ */ jsx14("span", { className: "truncate font-medium", children: admin.name }),
+          /* @__PURE__ */ jsx14("span", { className: "truncate font-medium", children: adminLayout.site_name }),
           /* @__PURE__ */ jsx14("span", { className: "truncate text-xs", children: "Admin" })
         ] })
       ] }) }) }) }),
@@ -1696,17 +1701,17 @@ function AdminSidebar({ admin, path }) {
     /* @__PURE__ */ jsx14(SidebarContent, { children: /* @__PURE__ */ jsxs7(SidebarGroup, { children: [
       /* @__PURE__ */ jsx14(SidebarGroupLabel, { children: "Platform" }),
       /* @__PURE__ */ jsxs7(SidebarMenu, { children: [
-        /* @__PURE__ */ jsx14(SidebarMenuItem, { children: /* @__PURE__ */ jsx14(SidebarMenuButton, { asChild: true, tooltip: "Dashboard", isActive: path === admin.dashboard, children: /* @__PURE__ */ jsxs7(Link2, { href: admin.dashboard, children: [
+        /* @__PURE__ */ jsx14(SidebarMenuItem, { children: /* @__PURE__ */ jsx14(SidebarMenuButton, { asChild: true, tooltip: "Dashboard", isActive: path === adminLayout.root_url, children: /* @__PURE__ */ jsxs7(Link2, { href: adminLayout.root_url, children: [
           /* @__PURE__ */ jsx14(LayoutDashboard, {}),
           /* @__PURE__ */ jsx14("span", { children: "Dashboard" })
         ] }) }) }),
-        navigation.map((item) => item.url ? /* @__PURE__ */ jsx14(SidebarMenuItem, { children: /* @__PURE__ */ jsx14(SidebarMenuButton, { asChild: true, tooltip: item.label, isActive: active(item), children: /* @__PURE__ */ jsxs7(NavLink, { admin, item, children: [
+        navigation.map((item) => item.url ? /* @__PURE__ */ jsx14(SidebarMenuItem, { children: /* @__PURE__ */ jsx14(SidebarMenuButton, { asChild: true, tooltip: item.label, isActive: active(item), children: /* @__PURE__ */ jsxs7(NavLink, { adminLayout, item, children: [
           /* @__PURE__ */ jsx14(Folder, {}),
           /* @__PURE__ */ jsx14("span", { children: item.label })
-        ] }) }) }, item.label) : /* @__PURE__ */ jsx14(Section, { admin, item: { ...item, children: item.children.filter((child) => matches(item) || matches(child)) }, active, forceOpen: search !== "" }, item.label))
+        ] }) }) }, item.label) : /* @__PURE__ */ jsx14(Section, { adminLayout, item: { ...item, children: item.children.filter((child) => matches(item) || matches(child)) }, active, forceOpen: search !== "" }, item.label))
       ] })
     ] }) }),
-    /* @__PURE__ */ jsx14(SidebarFooter, { children: /* @__PURE__ */ jsx14(NavUser, { admin }) }),
+    /* @__PURE__ */ jsx14(SidebarFooter, { children: /* @__PURE__ */ jsx14(NavUser, { adminLayout }) }),
     /* @__PURE__ */ jsx14(SidebarRail, {})
   ] });
 }
@@ -1805,12 +1810,12 @@ function BreadcrumbSeparator({
 
 // ../app/javascript/components/breadcrumbs.jsx
 import { Fragment as Fragment4, jsx as jsx16, jsxs as jsxs9 } from "react/jsx-runtime";
-function Breadcrumbs({ admin, path }) {
-  const [section, page] = trail(admin.navigation, path, admin.dashboard);
-  const current = (page || section)?.label.replaceAll(" / ", " - ") || (path === admin.settings ? "Settings" : "Dashboard");
+function Breadcrumbs({ adminLayout, path }) {
+  const [section, page] = trail(adminLayout.menu, path, adminLayout.root_url);
+  const current = (page || section)?.label.replaceAll(" / ", " - ") || (path === settingsUrl(adminLayout) ? "Settings" : "Dashboard");
   return /* @__PURE__ */ jsx16(Breadcrumb, { children: /* @__PURE__ */ jsxs9(BreadcrumbList, { children: [
-    /* @__PURE__ */ jsx16(BreadcrumbItem, { className: "hidden md:block", children: /* @__PURE__ */ jsx16(BreadcrumbLink, { asChild: true, children: /* @__PURE__ */ jsxs9(Link3, { href: admin.dashboard, children: [
-      admin.name,
+    /* @__PURE__ */ jsx16(BreadcrumbItem, { className: "hidden md:block", children: /* @__PURE__ */ jsx16(BreadcrumbLink, { asChild: true, children: /* @__PURE__ */ jsxs9(Link3, { href: adminLayout.root_url, children: [
+      adminLayout.site_name,
       " Admin"
     ] }) }) }),
     section && page && /* @__PURE__ */ jsxs9(Fragment4, { children: [
@@ -2048,11 +2053,12 @@ import { Fragment as Fragment5, jsx as jsx19, jsxs as jsxs12 } from "react/jsx-r
 var MIN_LENGTH = 2;
 var SIZING = "**:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5";
 var RESET = "border-0 px-0 shadow-none ring-0 focus:border-0 focus:ring-0";
-var pages = (admin) => {
-  const all = [{ label: "Dashboard", url: admin.dashboard }, ...admin.navigation.flatMap((item) => item.url ? [item] : item.children), { label: "Settings", url: admin.settings }];
+var pages = (adminLayout) => {
+  const all = [{ label: "Dashboard", url: adminLayout.root_url }, ...adminLayout.menu.flatMap((item) => item.url ? [item] : item.children), { label: "Settings", url: settingsUrl(adminLayout) }];
   return all.filter((page, index) => all.findIndex((other) => other.url === page.url) === index);
 };
-function CommandPalette({ admin }) {
+function CommandPalette({ adminLayout }) {
+  const endpoint = searchUrl(adminLayout);
   const [open, setOpen] = useState5(false);
   const [query, setQuery] = useState5("");
   const [records, setRecords] = useState5([]);
@@ -2078,7 +2084,7 @@ function CommandPalette({ admin }) {
     setSearching(true);
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      fetch(`${admin.search}?q=${encodeURIComponent(term)}`, { headers: { Accept: "application/json" }, signal: controller.signal }).then((response) => response.ok ? response.json() : { results: [] }).then((data) => {
+      fetch(`${endpoint}?q=${encodeURIComponent(term)}`, { headers: { Accept: "application/json" }, signal: controller.signal }).then((response) => response.ok ? response.json() : { results: [] }).then((data) => {
         setRecords(data.results);
         setSearching(false);
       }).catch((error) => {
@@ -2089,7 +2095,7 @@ function CommandPalette({ admin }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [term, ready, admin.search]);
+  }, [term, ready, endpoint]);
   const close = (nextOpen) => {
     setOpen(nextOpen);
     if (!nextOpen) {
@@ -2101,7 +2107,7 @@ function CommandPalette({ admin }) {
     close(false);
     router.visit(url);
   };
-  const matchingPages = pages(admin).filter((page) => page.label.toLowerCase().includes(term.toLowerCase()));
+  const matchingPages = pages(adminLayout).filter((page) => page.label.toLowerCase().includes(term.toLowerCase()));
   const groups = records.reduce((all, record) => ({ ...all, [record.group]: [...all[record.group] || [], record] }), {});
   return /* @__PURE__ */ jsxs12(Fragment5, { children: [
     /* @__PURE__ */ jsxs12(Button, { type: "button", variant: "outline", className: "text-muted-foreground", onClick: () => setOpen(true), "aria-label": "Search", children: [
@@ -2186,19 +2192,19 @@ function ThemeToggle() {
 // ../app/javascript/layouts/admin-layout.jsx
 import { jsx as jsx21, jsxs as jsxs14 } from "react/jsx-runtime";
 function Layout({ children }) {
-  const { admin, flash } = usePage().props;
+  const { admin_layout: adminLayout, flash } = usePage().props;
   const path = usePage().url.split("?")[0];
   return /* @__PURE__ */ jsxs14(SidebarProvider, { children: [
-    /* @__PURE__ */ jsx21(AdminSidebar, { admin, path }),
+    /* @__PURE__ */ jsx21(AdminSidebar, { adminLayout, path }),
     /* @__PURE__ */ jsxs14(SidebarInset, { children: [
       /* @__PURE__ */ jsxs14("header", { className: "flex h-16 shrink-0 items-center justify-between gap-2 border-b", children: [
         /* @__PURE__ */ jsxs14("div", { className: "flex min-w-0 items-center gap-2 px-4", children: [
           /* @__PURE__ */ jsx21(SidebarTrigger, { className: "-ml-1" }),
           /* @__PURE__ */ jsx21(Separator, { orientation: "vertical", className: "mr-2 data-[orientation=vertical]:h-4" }),
-          /* @__PURE__ */ jsx21(Breadcrumbs, { admin, path })
+          /* @__PURE__ */ jsx21(Breadcrumbs, { adminLayout, path })
         ] }),
         /* @__PURE__ */ jsxs14("div", { className: "flex items-center gap-2 px-4", children: [
-          /* @__PURE__ */ jsx21(CommandPalette, { admin }),
+          /* @__PURE__ */ jsx21(CommandPalette, { adminLayout }),
           /* @__PURE__ */ jsx21(ThemeToggle, {})
         ] })
       ] }),
@@ -2216,11 +2222,11 @@ import { Head as Head2 } from "@inertiajs/react";
 import { Monitor as Monitor2, Moon as Moon2, Sun as Sun2 } from "lucide-react";
 import { Fragment as Fragment6, jsx as jsx22, jsxs as jsxs15 } from "react/jsx-runtime";
 var THEMES3 = { light: Sun2, dark: Moon2, system: Monitor2 };
-function Settings2({ admin }) {
+function Settings2({ admin_layout: adminLayout }) {
   const theme = useTheme();
   const variant = useSidebarVariant();
   return /* @__PURE__ */ jsxs15(Fragment6, { children: [
-    /* @__PURE__ */ jsx22(Head2, { title: `Settings - ${admin.name} Admin` }),
+    /* @__PURE__ */ jsx22(Head2, { title: `Settings - ${adminLayout.site_name} Admin` }),
     /* @__PURE__ */ jsx22("h1", { className: "text-2xl font-semibold tracking-tight", children: "Settings" }),
     /* @__PURE__ */ jsxs15("section", { className: "space-y-3", children: [
       /* @__PURE__ */ jsx22("h2", { className: "text-lg font-medium", children: "Appearance" }),
@@ -2235,13 +2241,13 @@ function Settings2({ admin }) {
       /* @__PURE__ */ jsx22("p", { className: "text-sm text-muted-foreground", children: "Inset floats the page as a rounded panel beside the sidebar. Saved in this browser." }),
       /* @__PURE__ */ jsx22("div", { role: "group", "aria-label": "Sidebar style", className: "flex flex-wrap gap-2", children: [["inset", "Inset"], ["sidebar", "Standard"]].map(([value, label]) => /* @__PURE__ */ jsx22(Button, { type: "button", variant: variant === value ? "default" : "outline", "aria-pressed": variant === value, onClick: () => setSidebarVariant(value), children: label }, value)) })
     ] }),
-    admin.user && /* @__PURE__ */ jsxs15("section", { className: "space-y-3", children: [
+    adminLayout.user && /* @__PURE__ */ jsxs15("section", { className: "space-y-3", children: [
       /* @__PURE__ */ jsx22("h2", { className: "text-lg font-medium", children: "Account" }),
       /* @__PURE__ */ jsxs15("dl", { className: "grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm", children: [
         /* @__PURE__ */ jsx22("dt", { className: "text-muted-foreground", children: "Name" }),
-        /* @__PURE__ */ jsx22("dd", { children: admin.user.name }),
+        /* @__PURE__ */ jsx22("dd", { children: adminLayout.user.name }),
         /* @__PURE__ */ jsx22("dt", { className: "text-muted-foreground", children: "Email" }),
-        /* @__PURE__ */ jsx22("dd", { children: admin.user.email })
+        /* @__PURE__ */ jsx22("dd", { children: adminLayout.user.email })
       ] })
     ] })
   ] });
@@ -2558,12 +2564,12 @@ function Show({ fields, record }) {
 import { Fragment as Fragment9, jsx as jsx28, jsxs as jsxs21 } from "react/jsx-runtime";
 var defaults = { index: Index, show: Show, form: Form };
 function Resource(props) {
-  const { mode, resource, record, urls, admin, actions = [] } = props;
+  const { mode, resource, record, urls, admin_layout: adminLayout, actions = [] } = props;
   const name = ["new", "edit"].includes(mode) ? "form" : mode;
   const View = registry.views[`${resource.key}/${name}`] || registry.views[name] || defaults[name];
   const title = mode === "index" ? resource.label : mode === "new" ? `New ${resource.name}` : mode === "edit" ? `Edit ${record.label}` : record.label;
   return /* @__PURE__ */ jsxs21(Fragment9, { children: [
-    /* @__PURE__ */ jsx28(Head3, { title: `${title} - ${admin.name} Admin` }),
+    /* @__PURE__ */ jsx28(Head3, { title: `${title} - ${adminLayout.site_name} Admin` }),
     /* @__PURE__ */ jsxs21("header", { className: "flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between", children: [
       /* @__PURE__ */ jsxs21("div", { children: [
         mode !== "index" && /* @__PURE__ */ jsxs21(Link7, { href: urls.index, className: "mb-2 block text-sm underline", children: [
@@ -2657,6 +2663,8 @@ export {
   buttonClass,
   indexUrl,
   inputClass,
+  searchUrl,
+  settingsUrl,
   start,
   useSidebar
 };

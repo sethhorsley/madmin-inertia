@@ -2,6 +2,7 @@ import React, { useState } from "react"
 import { Link } from "@inertiajs/react"
 import { ChevronRight, ChevronsUpDown, Folder, LayoutDashboard, LogOut, Settings, ShieldCheck, User } from "lucide-react"
 import { isActive } from "@/lib/navigation"
+import { settingsUrl } from "@/lib/admin-urls"
 import { useSidebarVariant } from "@/lib/sidebar-variant"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -25,20 +26,20 @@ function namespaced(children) {
   return entries
 }
 
-// Links inside the admin navigate with Inertia; anything else is a plain anchor.
-function NavLink({ admin, item, children, ...props }) {
-  return item.url?.startsWith(admin.dashboard)
+// Links inside the adminLayout navigate with Inertia; anything else is a plain anchor.
+function NavLink({ adminLayout, item, children, ...props }) {
+  return item.url?.startsWith(adminLayout.root_url)
     ? <Link href={item.url} {...props}>{children}</Link>
     : <a href={item.url || "#"} {...props}>{children}</a>
 }
 
-function Leaf({ admin, item, active }) {
+function Leaf({ adminLayout, item, active }) {
   return <SidebarMenuSubItem>
-    <SidebarMenuSubButton asChild isActive={active}><NavLink admin={admin} item={item}><span>{item.label}</span></NavLink></SidebarMenuSubButton>
+    <SidebarMenuSubButton asChild isActive={active}><NavLink adminLayout={adminLayout} item={item}><span>{item.label}</span></NavLink></SidebarMenuSubButton>
   </SidebarMenuSubItem>
 }
 
-function Namespace({ admin, entry, active, forceOpen }) {
+function Namespace({ adminLayout, entry, active, forceOpen }) {
   return <Collapsible defaultOpen={entry.children.some(active)} open={forceOpen || undefined} asChild className="group/namespace">
     <SidebarMenuSubItem>
       <CollapsibleTrigger asChild>
@@ -48,14 +49,14 @@ function Namespace({ admin, entry, active, forceOpen }) {
         </SidebarMenuSubButton>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <SidebarMenuSub>{entry.children.map((child) => <Leaf key={child.url} admin={admin} item={child} active={active(child)} />)}</SidebarMenuSub>
+        <SidebarMenuSub>{entry.children.map((child) => <Leaf key={child.url} adminLayout={adminLayout} item={child} active={active(child)} />)}</SidebarMenuSub>
       </CollapsibleContent>
     </SidebarMenuSubItem>
   </Collapsible>
 }
 
 // A collapsible section; opens itself when it holds the current page, and expands the sidebar if it was an icon rail.
-function Section({ admin, item, active, forceOpen }) {
+function Section({ adminLayout, item, active, forceOpen }) {
   const { open, setOpen } = useSidebar()
   const [expanded, setExpanded] = useState(item.children.some(active))
   return <Collapsible asChild open={expanded || forceOpen} onOpenChange={(value) => { if (!open) setOpen(true); setExpanded(value) }} className="group/collapsible">
@@ -70,19 +71,20 @@ function Section({ admin, item, active, forceOpen }) {
       <CollapsibleContent>
         <SidebarMenuSub>
           {namespaced(item.children).map((entry) => entry.children
-            ? <Namespace key={entry.label} admin={admin} entry={entry} active={active} forceOpen={forceOpen} />
-            : <Leaf key={entry.url} admin={admin} item={entry} active={active(entry)} />)}
+            ? <Namespace key={entry.label} adminLayout={adminLayout} entry={entry} active={active} forceOpen={forceOpen} />
+            : <Leaf key={entry.url} adminLayout={adminLayout} item={entry} active={active(entry)} />)}
         </SidebarMenuSub>
       </CollapsibleContent>
     </SidebarMenuItem>
   </Collapsible>
 }
 
-// Profile menu in the footer. Signed out (no `admin.user`) it is just "Profile"; Settings is always there.
+// Profile menu in the footer. Signed out (no `adminLayout.user`) it is just "Profile"; Settings is always there.
 // Sign out is a real DELETE form post, so it works with Devise-style routes.
-function NavUser({ admin }) {
+function NavUser({ adminLayout }) {
   const { isMobile } = useSidebar()
-  const { user, logout } = admin
+  const { user } = adminLayout
+  const logout = user?.logout_url
   const token = document.querySelector('meta[name="csrf-token"]')?.content
   const name = user?.name || "Profile"
   return <SidebarMenu><SidebarMenuItem>
@@ -96,7 +98,7 @@ function NavUser({ admin }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg" side={isMobile ? "bottom" : "right"} align="end" sideOffset={4}>
         {user && <><DropdownMenuLabel className="font-normal"><div className="grid text-sm leading-tight"><span className="truncate font-medium">{user.name}</span><span className="truncate text-xs text-muted-foreground">{user.email}</span></div></DropdownMenuLabel><DropdownMenuSeparator /></>}
-        <DropdownMenuItem asChild><Link href={admin.settings}><Settings />Settings</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link href={settingsUrl(adminLayout)}><Settings />Settings</Link></DropdownMenuItem>
         {user && logout && <>
           <DropdownMenuSeparator />
           <form method="post" action={logout}>
@@ -110,20 +112,20 @@ function NavUser({ admin }) {
   </SidebarMenuItem></SidebarMenu>
 }
 
-export default function AdminSidebar({ admin, path }) {
+export default function AdminSidebar({ adminLayout, path }) {
   const [search, setSearch] = useState("")
   const variant = useSidebarVariant()
-  const active = (item) => isActive(item, path, admin.dashboard)
+  const active = (item) => isActive(item, path, adminLayout.root_url)
   const matches = (item) => item.label.toLowerCase().includes(search.toLowerCase())
-  const navigation = admin.navigation.filter((item) => matches(item) || item.children.some(matches))
+  const navigation = adminLayout.menu.filter((item) => matches(item) || item.children.some(matches))
 
   return <Sidebar variant={variant} collapsible="icon">
     <SidebarHeader>
       <SidebarMenu><SidebarMenuItem>
         <SidebarMenuButton size="lg" asChild>
-          <Link href={admin.dashboard}>
+          <Link href={adminLayout.root_url}>
             <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"><ShieldCheck className="size-4" /></div>
-            <div className="grid flex-1 text-left text-sm leading-tight"><span className="truncate font-medium">{admin.name}</span><span className="truncate text-xs">Admin</span></div>
+            <div className="grid flex-1 text-left text-sm leading-tight"><span className="truncate font-medium">{adminLayout.site_name}</span><span className="truncate text-xs">Admin</span></div>
           </Link>
         </SidebarMenuButton>
       </SidebarMenuItem></SidebarMenu>
@@ -133,14 +135,14 @@ export default function AdminSidebar({ admin, path }) {
       <SidebarGroup>
         <SidebarGroupLabel>Platform</SidebarGroupLabel>
         <SidebarMenu>
-          <SidebarMenuItem><SidebarMenuButton asChild tooltip="Dashboard" isActive={path === admin.dashboard}><Link href={admin.dashboard}><LayoutDashboard /><span>Dashboard</span></Link></SidebarMenuButton></SidebarMenuItem>
+          <SidebarMenuItem><SidebarMenuButton asChild tooltip="Dashboard" isActive={path === adminLayout.root_url}><Link href={adminLayout.root_url}><LayoutDashboard /><span>Dashboard</span></Link></SidebarMenuButton></SidebarMenuItem>
           {navigation.map((item) => item.url
-            ? <SidebarMenuItem key={item.label}><SidebarMenuButton asChild tooltip={item.label} isActive={active(item)}><NavLink admin={admin} item={item}><Folder /><span>{item.label}</span></NavLink></SidebarMenuButton></SidebarMenuItem>
-            : <Section key={item.label} admin={admin} item={{ ...item, children: item.children.filter((child) => matches(item) || matches(child)) }} active={active} forceOpen={search !== ""} />)}
+            ? <SidebarMenuItem key={item.label}><SidebarMenuButton asChild tooltip={item.label} isActive={active(item)}><NavLink adminLayout={adminLayout} item={item}><Folder /><span>{item.label}</span></NavLink></SidebarMenuButton></SidebarMenuItem>
+            : <Section key={item.label} adminLayout={adminLayout} item={{ ...item, children: item.children.filter((child) => matches(item) || matches(child)) }} active={active} forceOpen={search !== ""} />)}
         </SidebarMenu>
       </SidebarGroup>
     </SidebarContent>
-    <SidebarFooter><NavUser admin={admin} /></SidebarFooter>
+    <SidebarFooter><NavUser adminLayout={adminLayout} /></SidebarFooter>
     <SidebarRail />
   </Sidebar>
 }

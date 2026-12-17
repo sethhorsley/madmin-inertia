@@ -2,7 +2,8 @@ module MadminInertia
   # Swaps Madmin's ERB views for Inertia/React pages.
   #
   # Optional host hook: define `admin_user_props` (private) in Madmin::ApplicationController
-  # returning `{user: {name:, email:}, logout: path}` to show the signed-in user.
+  # returning `{user: {name:, email:}, logout: path}` to show the signed-in user. Pages
+  # get it as `admin_layout.user` (`{name:, email:, logout_url:}`).
   class Engine < ::Rails::Engine
     initializer "madmin_inertia.inertia" do
       InertiaRails.configure do |config|
