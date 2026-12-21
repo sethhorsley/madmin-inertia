@@ -84,13 +84,22 @@ module Madmin::InertiaResources
   # @return [ActionController::Parameters]
   def resource_params
     fields = resource_fields(action_name).reject { |field| readonly_field?(field) }
-    values = params.require(resource.param_key).permit(*fields.map(&:to_param))
+    permitted = fields.map { |field| id_array_field?(field) ? {field.attribute_name => []} : field.to_param }
+    submitted = params.require(resource.param_key)
+    # The edit form posts multipart, where Inertia numbers array items (ids[0]=1); Rails would drop that hash as unpermitted.
+    permitted.grep(Hash).each do |param|
+      key, shape = param.first
+      submitted[key] = submitted[key].values if shape == [] && submitted[key].is_a?(ActionController::Parameters)
+    end
+    values = submitted.permit(*permitted)
     fields.each do |field|
       key = field.to_param.is_a?(Hash) ? field.to_param.keys.first.to_s : field.to_param.to_s
       next unless values.key?(key)
       if json_field?(field) && values[key].is_a?(String)
         values[key] = JSON.parse(values[key])
         raise JSON::ParserError, "Expected an array" if resource.model.columns_hash[field.attribute_name.to_s].try(:array) && !values[key].is_a?(Array)
+      elsif id_array_field?(field)
+        values[key] = values[key].compact_blank # the form sends [""] for none
       elsif field.class.field_type == "attachments"
         values[key] = @record.public_send(field.attribute_name).blobs.map(&:signed_id) + values[key]
       elsif field.class.field_type == "password" && values[key].blank?
@@ -116,7 +125,24 @@ module Madmin::InertiaResources
   # PostgreSQL arrays need JSON round-tripping even when Madmin infers :string.
   # @return [Boolean]
   def json_field?(field)
-    field.class.field_type == "json" || resource.model.columns_hash[field.attribute_name.to_s].try(:array)
+    field.class.field_type == "json" || (array_column?(field) && !id_array_field?(field))
+  end
+
+  # @return [Boolean]
+  def array_column?(field)
+    !!resource.model.columns_hash[field.attribute_name.to_s].try(:array)
+  end
+
+  # An array column of record ids, picked by searching the `lookup:` model like a has_many.
+  # @return [Boolean]
+  def id_array_field?(field)
+    array_column?(field) && lookup_resource(field).present?
+  end
+
+  # @return [Array<ActiveRecord::Base>] the records an id array names; ids of deleted records are left out
+  def id_array_records(field, record)
+    model = lookup_resource(field).model
+    model.where(model.primary_key => field.value(record)).to_a
   end
 
   # The resource's `member_action` blocks, rendered on the server as Madmin's own show page does
@@ -159,11 +185,21 @@ module Madmin::InertiaResources
 
   # @return [Hash]
   def field_props(field, page)
-    type = json_field?(field) ? "json" : field.class.field_type
+    type = if json_field?(field) then "json"
+    elsif id_array_field?(field) then "has_many"
+    else field.class.field_type
+    end
     parameter = field.to_param
     props = {name: field.attribute_name, key: parameter.is_a?(Hash) ? parameter.keys.first : parameter, type: type, label: field.label, required: field.required?, description: field.options[:description], sortable: resource.sortable_columns.include?(field.attribute_name.to_s), component: field.options[:component]}
     return props unless %w[new edit].include?(page)
 
+    if id_array_field?(field)
+      related = lookup_resource(field)
+      return props.merge(
+        options: id_array_records(field, @record).map { |record| {label: related.display_name(record).to_s, value: record.id.to_s} },
+        lookup: lookup_path(field), readonly: readonly_field?(field)
+      )
+    end
     if %w[belongs_to has_many].include?(type)
       related = "#{resource.model.reflect_on_association(field.attribute_name).klass.name}Resource".safe_constantize
       unless related
@@ -182,8 +218,8 @@ module Madmin::InertiaResources
       end
     end
     props[:lookup] = field.index_path if field.respond_to?(:index_path)
-    if type == "polymorphic" && (lookup = polymorphic_lookup(field))
-      props[:lookup] = lookup.index_path
+    if type == "polymorphic" && (lookup = lookup_resource(field))
+      props[:lookup] = lookup_path(field)
       # Search returns ids; the form submits GlobalIDs, built from this prefix.
       props[:lookup_global_id] = "gid://#{GlobalID.app}/#{lookup.model.name}/"
     end
@@ -203,12 +239,18 @@ module Madmin::InertiaResources
     record.to_global_id.to_s
   end
 
-  # The Madmin resource a polymorphic field searches, from its `lookup:` option (a model or its name).
+  # The Madmin resource a polymorphic or id array field searches, from its `lookup:` option (a model or its name).
   # @return [Class, nil] a Madmin::Resource
-  def polymorphic_lookup(field)
+  def lookup_resource(field)
     model = field.options[:lookup]
     model = model.safe_constantize if model.is_a?(String)
     "#{model.name}Resource".safe_constantize if model
+  end
+
+  # Where the picker searches, limited to the `lookup_scope:` option (a `scope` declared on that resource).
+  # @return [String]
+  def lookup_path(field)
+    lookup_resource(field).index_path({scope: field.options[:lookup_scope]}.compact)
   end
 
   # @return [Boolean]
@@ -235,6 +277,10 @@ module Madmin::InertiaResources
     value = (form && !record.persisted? && record.has_attribute?(field.attribute_name)) ? record[field.attribute_name] : field.value(record)
     type = field.class.field_type
     return "" if type == "password"
+    if id_array_field?(field)
+      return Array(value).map(&:to_s) if form
+      return {links: id_array_records(field, record).map { |item| association_link(item) }}
+    end
     if form
       return JSON.pretty_generate(filtered_json(value)) if json_field?(field)
       case type

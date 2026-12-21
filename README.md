@@ -152,11 +152,25 @@ start({ menuItems: [{ label: "Reports", url: "/madmin/reports", parent: "System"
 
 ## Polymorphic associations
 
-Choices show each record's display name. Madmin lists only the current record unless you pass `collection:`; for a model with too many records to list, `lookup:` adds the same search box `belongs_to` fields have, over that model's Madmin index:
+Choices show each record's display name. Madmin lists only the current record unless you pass `collection:`; for a model with too many records to list, `lookup:` adds the same search picker `belongs_to` fields have, over that model's Madmin index:
 
 ```ruby
 attribute :tenant, collection: -> { Account.where(issuer: true).order(:name) }
 attribute :user, lookup: "User"
+```
+
+## Picking records by id
+
+`lookup:` also works on a PostgreSQL array column that holds record ids. The form gets a picker that searches the model's Madmin index and takes several records, instead of a JSON box; the show page links to them. `lookup_scope:` limits the search to a `scope` declared on the looked-up resource (it works on polymorphic fields too; an undeclared scope is ignored and searches everything):
+
+```ruby
+class AnnouncementResource < Madmin::Resource
+  attribute :account_ids, lookup: "Account", lookup_scope: :organizations
+end
+
+class AccountResource < Madmin::Resource
+  scope :organizations
+end
 ```
 
 ## Command palette

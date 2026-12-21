@@ -1,5 +1,5 @@
 // ../index.jsx
-import React28 from "react";
+import React29 from "react";
 import { createRoot } from "react-dom/client";
 import { createInertiaApp } from "@inertiajs/react";
 
@@ -2284,7 +2284,7 @@ function Settings2({ admin_layout: adminLayout }) {
 }
 
 // ../app/javascript/components/resource-page.jsx
-import React27 from "react";
+import React28 from "react";
 import { Head as Head3, Link as Link7, router as router4 } from "@inertiajs/react";
 
 // ../app/javascript/lib/ui.js
@@ -2293,122 +2293,184 @@ var memberActionClass = "contents [&_form]:contents [&_:is(a,button)]:inline-fle
 var inputClass = "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900";
 
 // ../app/javascript/pages/resource/form.jsx
-import React23 from "react";
+import React24 from "react";
 import { Link as Link5, useForm } from "@inertiajs/react";
 
 // ../app/javascript/components/field.jsx
-import React22, { useEffect as useEffect4, useRef, useState as useState6 } from "react";
+import React23, { useEffect as useEffect5, useRef } from "react";
 import { Link as Link4 } from "@inertiajs/react";
+
+// ../app/javascript/components/record-picker.jsx
+import React22, { useEffect as useEffect4, useState as useState6 } from "react";
+import { Check, X } from "lucide-react";
 import { Fragment as Fragment7, jsx as jsx23, jsxs as jsxs16 } from "react/jsx-runtime";
+var REMOVE = "shrink-0 rounded-sm opacity-60 hover:opacity-100 focus-visible:outline-2";
+function RecordPicker({ field, value, onChange, id, error: invalid }) {
+  const multiple = field.type === "has_many";
+  const selected = multiple ? value || [] : value ? [value] : [];
+  const [labels, setLabels] = useState6(() => Object.fromEntries((field.options || []).map((option) => [option.value, option.label])));
+  const [open, setOpen] = useState6(false);
+  const [query, setQuery] = useState6("");
+  const [records, setRecords] = useState6([]);
+  const [status, setStatus] = useState6("Searching\u2026");
+  const term = query.trim();
+  useEffect4(() => {
+    if (!open) return;
+    setRecords([]);
+    setStatus("Searching\u2026");
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const url = new URL(field.lookup, window.location.origin);
+        url.searchParams.set("q", term);
+        const response = await fetch(url, { headers: { Accept: "application/json" }, signal: controller.signal });
+        if (!response.ok) throw new Error(`Lookup failed: ${response.status}`);
+        setRecords((await response.json()).map((record) => ({ id: record.id, label: record.name || `#${record.id}`, value: `${field.lookup_global_id || ""}${record.id}` })));
+        setStatus("No results.");
+      } catch (failure) {
+        if (failure.name !== "AbortError") setStatus("Could not load records.");
+      }
+    }, term ? 300 : 0);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, term, field.lookup, field.lookup_global_id]);
+  const toggleOpen = (next) => {
+    setOpen(next);
+    if (!next) setQuery("");
+  };
+  const remove = (item) => onChange(multiple ? selected.filter((other) => other !== item) : "");
+  function choose(record) {
+    setLabels((current) => ({ ...current, [record.value]: record.label }));
+    if (!multiple) {
+      onChange(record.value);
+      toggleOpen(false);
+    } else if (selected.includes(record.value)) remove(record.value);
+    else onChange([...selected, record.value]);
+  }
+  const label = (item) => labels[item] || `#${item}`;
+  const trigger = { id, type: "button", onClick: () => toggleOpen(true), "aria-haspopup": "dialog", "aria-invalid": !!invalid, "aria-describedby": invalid ? `${id}-error` : void 0 };
+  return /* @__PURE__ */ jsxs16(Fragment7, { children: [
+    multiple ? /* @__PURE__ */ jsxs16("div", { className: "space-y-2", children: [
+      selected.length > 0 && /* @__PURE__ */ jsx23("ul", { className: "flex flex-wrap gap-2", children: selected.map((item) => /* @__PURE__ */ jsxs16("li", { className: "inline-flex max-w-full items-center gap-2 rounded-md border border-neutral-300 px-2 py-1 text-sm dark:border-neutral-700", children: [
+        /* @__PURE__ */ jsx23("span", { className: "truncate", children: label(item) }),
+        /* @__PURE__ */ jsx23("button", { type: "button", onClick: () => remove(item), "aria-label": `Remove ${label(item)}`, className: REMOVE, children: /* @__PURE__ */ jsx23(X, { className: "size-4" }) })
+      ] }, item)) }),
+      /* @__PURE__ */ jsx23("button", { ...trigger, className: buttonClass, children: "Add\u2026" })
+    ] }) : /* @__PURE__ */ jsxs16("div", { className: "flex items-center gap-2", children: [
+      /* @__PURE__ */ jsx23("button", { ...trigger, "aria-label": `${field.label}: ${value ? label(value) : "choose an option"}`, className: `${inputClass} truncate text-left`, children: value ? label(value) : /* @__PURE__ */ jsx23("span", { className: "text-neutral-500", children: "Choose an option" }) }),
+      value && !field.required && /* @__PURE__ */ jsx23("button", { type: "button", onClick: () => remove(value), "aria-label": `Clear ${field.label}`, className: REMOVE, children: /* @__PURE__ */ jsx23(X, { className: "size-4" }) })
+    ] }),
+    /* @__PURE__ */ jsx23(Dialog, { open, onOpenChange: toggleOpen, children: /* @__PURE__ */ jsxs16(DialogContent, { className: "overflow-hidden p-0", showCloseButton: false, children: [
+      /* @__PURE__ */ jsxs16(DialogHeader, { className: "sr-only", children: [
+        /* @__PURE__ */ jsx23(DialogTitle, { children: field.label }),
+        /* @__PURE__ */ jsxs16(DialogDescription, { children: [
+          "Search and choose ",
+          multiple ? "one or more records" : "a record"
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxs16(Command, { shouldFilter: false, className: SIZING, children: [
+        /* @__PURE__ */ jsx23(CommandInput, { className: RESET, placeholder: `Search ${field.label}\u2026`, value: query, onValueChange: setQuery }),
+        /* @__PURE__ */ jsxs16(CommandList, { children: [
+          /* @__PURE__ */ jsx23(CommandEmpty, { children: status }),
+          records.length > 0 && /* @__PURE__ */ jsx23(CommandGroup, { children: records.map((record) => /* @__PURE__ */ jsxs16(CommandItem, { value: record.value, onMouseDown: (event) => event.preventDefault(), onSelect: () => choose(record), children: [
+            /* @__PURE__ */ jsx23(Check, { className: selected.includes(record.value) ? "" : "invisible" }),
+            /* @__PURE__ */ jsx23("span", { className: "truncate", children: record.label }),
+            /* @__PURE__ */ jsxs16("span", { className: "ml-auto text-xs text-muted-foreground", children: [
+              "#",
+              record.id
+            ] }),
+            selected.includes(record.value) && /* @__PURE__ */ jsx23("span", { className: "sr-only", children: "Selected" })
+          ] }, record.value)) })
+        ] })
+      ] }),
+      multiple && /* @__PURE__ */ jsx23("div", { className: "flex justify-end border-t p-2", children: /* @__PURE__ */ jsx23("button", { type: "button", onClick: () => toggleOpen(false), className: buttonClass, children: "Done" }) })
+    ] }) })
+  ] });
+}
+
+// ../app/javascript/components/field.jsx
+import { Fragment as Fragment8, jsx as jsx24, jsxs as jsxs17 } from "react/jsx-runtime";
 function Value({ value }) {
-  if (value === null || value === void 0 || value === "") return /* @__PURE__ */ jsx23("span", { className: "text-neutral-500", children: "\u2014" });
+  if (value === null || value === void 0 || value === "") return /* @__PURE__ */ jsx24("span", { className: "text-neutral-500", children: "\u2014" });
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (value.error) return /* @__PURE__ */ jsx23("span", { className: "text-red-600 dark:text-red-400", children: value.error });
-  if (value.html !== void 0) return /* @__PURE__ */ jsx23("div", { className: "trix-content prose max-w-none dark:prose-invert", dangerouslySetInnerHTML: { __html: value.html } });
-  if (value.links) return /* @__PURE__ */ jsxs16("div", { className: "space-y-1", children: [
-    value.links.map((item, index) => /* @__PURE__ */ jsx23("div", { children: item.url ? item.external ? /* @__PURE__ */ jsx23("a", { href: item.url, className: "underline underline-offset-4", children: item.label }) : /* @__PURE__ */ jsx23(Link4, { href: item.url, className: "underline underline-offset-4", children: item.label }) : item.label }, `${item.url}-${index}`)),
-    !value.links.length && /* @__PURE__ */ jsx23("span", { className: "text-neutral-500", children: "\u2014" }),
-    /* @__PURE__ */ jsxs16("div", { className: "flex gap-3", children: [
-      value.previous_url && /* @__PURE__ */ jsx23(Link4, { href: value.previous_url, preserveScroll: true, className: "underline", children: "Previous" }),
-      value.next_url && /* @__PURE__ */ jsx23(Link4, { href: value.next_url, preserveScroll: true, className: "underline", children: "Next" })
+  if (value.error) return /* @__PURE__ */ jsx24("span", { className: "text-red-600 dark:text-red-400", children: value.error });
+  if (value.html !== void 0) return /* @__PURE__ */ jsx24("div", { className: "trix-content prose max-w-none dark:prose-invert", dangerouslySetInnerHTML: { __html: value.html } });
+  if (value.links) return /* @__PURE__ */ jsxs17("div", { className: "space-y-1", children: [
+    value.links.map((item, index) => /* @__PURE__ */ jsx24("div", { children: item.url ? item.external ? /* @__PURE__ */ jsx24("a", { href: item.url, className: "underline underline-offset-4", children: item.label }) : /* @__PURE__ */ jsx24(Link4, { href: item.url, className: "underline underline-offset-4", children: item.label }) : item.label }, `${item.url}-${index}`)),
+    !value.links.length && /* @__PURE__ */ jsx24("span", { className: "text-neutral-500", children: "\u2014" }),
+    /* @__PURE__ */ jsxs17("div", { className: "flex gap-3", children: [
+      value.previous_url && /* @__PURE__ */ jsx24(Link4, { href: value.previous_url, preserveScroll: true, className: "underline", children: "Previous" }),
+      value.next_url && /* @__PURE__ */ jsx24(Link4, { href: value.next_url, preserveScroll: true, className: "underline", children: "Next" })
     ] })
   ] });
-  return typeof value === "object" ? /* @__PURE__ */ jsx23("pre", { className: "max-w-xl overflow-auto whitespace-pre-wrap break-words text-xs", children: JSON.stringify(value, null, 2) }) : String(value);
+  return typeof value === "object" ? /* @__PURE__ */ jsx24("pre", { className: "max-w-xl overflow-auto whitespace-pre-wrap break-words text-xs", children: JSON.stringify(value, null, 2) }) : String(value);
 }
 function FieldValue({ field, value, record }) {
   const Component = field.component && registry.components[field.component];
   if (field.component && !Component) console.warn(`madmin-inertia: no component "${field.component}" registered with start({ components })`);
-  return Component ? /* @__PURE__ */ jsx23(Component, { value, record, field }) : /* @__PURE__ */ jsx23(Value, { value });
+  return Component ? /* @__PURE__ */ jsx24(Component, { value, record, field }) : /* @__PURE__ */ jsx24(Value, { value });
 }
-function Association({ field, value, onChange, id }) {
-  const [options, setOptions] = useState6(field.options || []);
-  const [query, setQuery] = useState6("");
-  const [error, setError] = useState6("");
-  const [loading, setLoading] = useState6(false);
-  const pending = useRef(null);
-  useEffect4(() => () => pending.current?.abort(), []);
-  async function search() {
-    pending.current?.abort();
-    const controller = new AbortController();
-    pending.current = controller;
-    setLoading(true);
-    setError("");
-    try {
-      const url = new URL(field.lookup, window.location.origin);
-      url.searchParams.set("q", query);
-      const response = await fetch(url, { headers: { Accept: "application/json" }, signal: controller.signal });
-      if (!response.ok) throw new Error("Could not load options.");
-      const records = await response.json();
-      const value2 = (record) => field.lookup_global_id ? `${field.lookup_global_id}${record.id}` : String(record.id);
-      setOptions((current) => [...new Map([...current, ...records.map((record) => ({ label: record.name, value: value2(record) }))].map((option) => [option.value, option])).values()]);
-    } catch (failure) {
-      if (failure.name !== "AbortError") setError(failure.message);
-    } finally {
-      if (pending.current === controller) setLoading(false);
-    }
-  }
+function Association({ field, value, onChange, id, error }) {
+  if (field.lookup) return /* @__PURE__ */ jsx24(RecordPicker, { field, value, onChange, id, error });
   const multiple = field.type === "has_many";
-  return /* @__PURE__ */ jsxs16("div", { className: "space-y-2", children: [
-    field.lookup && /* @__PURE__ */ jsxs16("div", { className: "flex gap-2", children: [
-      /* @__PURE__ */ jsx23("input", { "aria-label": `Search ${field.label}`, type: "search", value: query, onChange: (event) => setQuery(event.target.value), className: inputClass }),
-      /* @__PURE__ */ jsx23("button", { type: "button", onClick: search, disabled: loading, className: buttonClass, children: loading ? "Loading\u2026" : "Find" })
+  return /* @__PURE__ */ jsxs17("div", { className: "space-y-2", children: [
+    /* @__PURE__ */ jsxs17("select", { id, multiple, required: field.required, value: value || (multiple ? [] : ""), onChange: (event) => onChange(multiple ? Array.from(event.target.selectedOptions, (option) => option.value) : event.target.value), className: inputClass, children: [
+      !multiple && /* @__PURE__ */ jsx24("option", { value: "", children: "Select\u2026" }),
+      (field.options || []).map((option) => /* @__PURE__ */ jsx24("option", { value: option.value, children: option.label }, option.value))
     ] }),
-    error && /* @__PURE__ */ jsx23("p", { role: "alert", className: "text-red-600 dark:text-red-400", children: error }),
-    /* @__PURE__ */ jsxs16("select", { id, multiple, required: field.required, value: value || (multiple ? [] : ""), onChange: (event) => onChange(multiple ? Array.from(event.target.selectedOptions, (option) => option.value) : event.target.value), className: inputClass, children: [
-      !multiple && /* @__PURE__ */ jsx23("option", { value: "", children: "Select\u2026" }),
-      options.map((option) => /* @__PURE__ */ jsx23("option", { value: option.value, children: option.label }, option.value))
-    ] }),
-    multiple && /* @__PURE__ */ jsx23("p", { className: "text-xs text-neutral-500", children: "Use Command or Control to select multiple records." })
+    multiple && /* @__PURE__ */ jsx24("p", { className: "text-xs text-neutral-500", children: "Use Command or Control to select multiple records." })
   ] });
 }
 function RichText({ id, value, onChange, uploads }) {
   const editor = useRef(null);
-  useEffect4(() => {
+  useEffect5(() => {
     const element = editor.current;
     const change = () => onChange(element.value);
     element.addEventListener("trix-change", change);
     return () => element.removeEventListener("trix-change", change);
   }, [onChange]);
-  return /* @__PURE__ */ jsxs16(Fragment7, { children: [
-    /* @__PURE__ */ jsx23("input", { id: `${id}-value`, type: "hidden", value: value || "" }),
-    /* @__PURE__ */ jsx23("trix-editor", { ref: editor, id, input: `${id}-value`, "data-direct-upload-url": uploads.direct, "data-blob-url-template": uploads.blob, className: "trix-content min-h-40 dark:bg-neutral-900" })
+  return /* @__PURE__ */ jsxs17(Fragment8, { children: [
+    /* @__PURE__ */ jsx24("input", { id: `${id}-value`, type: "hidden", value: value || "" }),
+    /* @__PURE__ */ jsx24("trix-editor", { ref: editor, id, input: `${id}-value`, "data-direct-upload-url": uploads.direct, "data-blob-url-template": uploads.blob, className: "trix-content min-h-40 dark:bg-neutral-900" })
   ] });
 }
 function Field({ field, value, onChange, uploads, error }) {
   const id = `field-${field.name}`;
   const props = { id, required: field.required, "aria-invalid": !!error, "aria-describedby": error ? `${id}-error` : void 0, className: inputClass };
   let input;
-  if (field.readonly) input = /* @__PURE__ */ jsx23(Value, { value });
-  else if (field.type === "boolean") input = /* @__PURE__ */ jsxs16("select", { ...props, value: value === null ? "" : String(value), onChange: (event) => onChange(event.target.value === "" ? null : event.target.value === "true"), children: [
-    /* @__PURE__ */ jsx23("option", { value: "", children: "Not set" }),
-    /* @__PURE__ */ jsx23("option", { value: "true", children: "Yes" }),
-    /* @__PURE__ */ jsx23("option", { value: "false", children: "No" })
+  if (field.readonly) input = /* @__PURE__ */ jsx24(Value, { value });
+  else if (field.type === "boolean") input = /* @__PURE__ */ jsxs17("select", { ...props, value: value === null ? "" : String(value), onChange: (event) => onChange(event.target.value === "" ? null : event.target.value === "true"), children: [
+    /* @__PURE__ */ jsx24("option", { value: "", children: "Not set" }),
+    /* @__PURE__ */ jsx24("option", { value: "true", children: "Yes" }),
+    /* @__PURE__ */ jsx24("option", { value: "false", children: "No" })
   ] });
-  else if (["belongs_to", "has_many", "polymorphic", "enum", "select"].includes(field.type)) input = /* @__PURE__ */ jsx23(Association, { field, value, onChange, id });
-  else if (field.type === "rich_text") input = /* @__PURE__ */ jsx23(RichText, { id, value, onChange, uploads });
-  else if (["attachment", "attachments", "file"].includes(field.type)) input = /* @__PURE__ */ jsxs16(Fragment7, { children: [
-    /* @__PURE__ */ jsx23("input", { ...props, required: field.required && !value?.links?.length, type: "file", multiple: field.type === "attachments", onChange: (event) => onChange(field.type === "attachments" ? Array.from(event.target.files) : event.target.files[0]) }),
-    value?.links && /* @__PURE__ */ jsx23(Value, { value })
+  else if (["belongs_to", "has_many", "polymorphic", "enum", "select"].includes(field.type)) input = /* @__PURE__ */ jsx24(Association, { field, value, onChange, id, error });
+  else if (field.type === "rich_text") input = /* @__PURE__ */ jsx24(RichText, { id, value, onChange, uploads });
+  else if (["attachment", "attachments", "file"].includes(field.type)) input = /* @__PURE__ */ jsxs17(Fragment8, { children: [
+    /* @__PURE__ */ jsx24("input", { ...props, required: field.required && !value?.links?.length, type: "file", multiple: field.type === "attachments", onChange: (event) => onChange(field.type === "attachments" ? Array.from(event.target.files) : event.target.files[0]) }),
+    value?.links && /* @__PURE__ */ jsx24(Value, { value })
   ] });
-  else if (["json", "text"].includes(field.type)) input = /* @__PURE__ */ jsx23("textarea", { ...props, rows: 6, value: value ?? "", onChange: (event) => onChange(event.target.value) });
+  else if (["json", "text"].includes(field.type)) input = /* @__PURE__ */ jsx24("textarea", { ...props, rows: 6, value: value ?? "", onChange: (event) => onChange(event.target.value) });
   else {
     const type = { date_time: "datetime-local", datetime: "datetime-local", integer: "number", decimal: "number", float: "number", currency: "number", date: "date", time: "time", password: "password" }[field.type] || "text";
-    input = /* @__PURE__ */ jsx23("input", { ...props, type, step: field.type === "integer" ? "1" : "any", value: value ?? "", autoComplete: type === "password" ? "new-password" : void 0, onChange: (event) => onChange(event.target.value) });
+    input = /* @__PURE__ */ jsx24("input", { ...props, type, step: field.type === "integer" ? "1" : "any", value: value ?? "", autoComplete: type === "password" ? "new-password" : void 0, onChange: (event) => onChange(event.target.value) });
   }
-  return /* @__PURE__ */ jsxs16("div", { className: "space-y-2", children: [
-    /* @__PURE__ */ jsxs16("label", { htmlFor: id, className: "block text-sm font-medium", children: [
+  return /* @__PURE__ */ jsxs17("div", { className: "space-y-2", children: [
+    /* @__PURE__ */ jsxs17("label", { htmlFor: id, className: "block text-sm font-medium", children: [
       field.label,
       field.required && " *",
       ["date_time", "datetime"].includes(field.type) && " (UTC)"
     ] }),
     input,
-    field.description && /* @__PURE__ */ jsx23("p", { className: "text-sm text-neutral-500", children: field.description }),
-    error && /* @__PURE__ */ jsx23("p", { id: `${id}-error`, role: "alert", className: "text-sm text-red-600 dark:text-red-400", children: [].concat(error).join(", ") })
+    field.description && /* @__PURE__ */ jsx24("p", { className: "text-sm text-neutral-500", children: field.description }),
+    error && /* @__PURE__ */ jsx24("p", { id: `${id}-error`, role: "alert", className: "text-sm text-red-600 dark:text-red-400", children: [].concat(error).join(", ") })
   ] });
 }
 
 // ../app/javascript/pages/resource/form.jsx
-import { jsx as jsx24, jsxs as jsxs17 } from "react/jsx-runtime";
+import { jsx as jsx25, jsxs as jsxs18 } from "react/jsx-runtime";
 function Form({ fields, record, resource, mode, urls, uploads, errors }) {
   const form = useForm(Object.fromEntries(fields.map((field) => [field.key, record.values[field.name]])));
   function submit(event) {
@@ -2428,27 +2490,27 @@ function Form({ fields, record, resource, mode, urls, uploads, errors }) {
     });
     form.post(mode === "edit" ? record.url : urls.index, { preserveScroll: true, forceFormData: mode === "edit" });
   }
-  return /* @__PURE__ */ jsxs17("form", { onSubmit: submit, className: "max-w-3xl space-y-6 rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900 sm:p-6", children: [
-    Object.keys(errors).length > 0 && /* @__PURE__ */ jsxs17("div", { role: "alert", className: "rounded-lg border border-red-300 p-3 text-sm text-red-700 dark:border-red-800 dark:text-red-400", children: [
-      /* @__PURE__ */ jsx24("p", { className: "font-semibold", children: "Please correct the following:" }),
-      /* @__PURE__ */ jsx24("ul", { className: "list-inside list-disc", children: Object.entries(errors).map(([name, messages]) => /* @__PURE__ */ jsx24("li", { children: [].concat(messages).join(", ") }, name)) })
+  return /* @__PURE__ */ jsxs18("form", { onSubmit: submit, className: "max-w-3xl space-y-6 rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900 sm:p-6", children: [
+    Object.keys(errors).length > 0 && /* @__PURE__ */ jsxs18("div", { role: "alert", className: "rounded-lg border border-red-300 p-3 text-sm text-red-700 dark:border-red-800 dark:text-red-400", children: [
+      /* @__PURE__ */ jsx25("p", { className: "font-semibold", children: "Please correct the following:" }),
+      /* @__PURE__ */ jsx25("ul", { className: "list-inside list-disc", children: Object.entries(errors).map(([name, messages]) => /* @__PURE__ */ jsx25("li", { children: [].concat(messages).join(", ") }, name)) })
     ] }),
-    fields.map((field) => /* @__PURE__ */ jsx24(Field, { field, value: form.data[field.key], onChange: (value) => form.setData(field.key, value), uploads, error: errors[field.name] || errors[field.key] }, field.name)),
-    /* @__PURE__ */ jsxs17("div", { className: "flex gap-3", children: [
-      /* @__PURE__ */ jsx24("button", { type: "submit", disabled: form.processing, className: buttonClass, children: form.processing ? "Saving\u2026" : "Save" }),
-      /* @__PURE__ */ jsx24(Link5, { href: mode === "edit" ? record.url : urls.index, className: buttonClass, children: "Cancel" })
+    fields.map((field) => /* @__PURE__ */ jsx25(Field, { field, value: form.data[field.key], onChange: (value) => form.setData(field.key, value), uploads, error: errors[field.name] || errors[field.key] }, field.name)),
+    /* @__PURE__ */ jsxs18("div", { className: "flex gap-3", children: [
+      /* @__PURE__ */ jsx25("button", { type: "submit", disabled: form.processing, className: buttonClass, children: form.processing ? "Saving\u2026" : "Save" }),
+      /* @__PURE__ */ jsx25(Link5, { href: mode === "edit" ? record.url : urls.index, className: buttonClass, children: "Cancel" })
     ] })
   ] });
 }
 
 // ../app/javascript/pages/resource/index.jsx
-import React25 from "react";
+import React26 from "react";
 import { Link as Link6, router as router3 } from "@inertiajs/react";
 
 // ../app/javascript/components/filters.jsx
-import React24, { useState as useState7 } from "react";
+import React25, { useState as useState7 } from "react";
 import { router as router2 } from "@inertiajs/react";
-import { jsx as jsx25, jsxs as jsxs18 } from "react/jsx-runtime";
+import { jsx as jsx26, jsxs as jsxs19 } from "react/jsx-runtime";
 var INPUT_TYPES = { number: "number", date: "date", datetime: "datetime-local" };
 function indexUrl(base, params, filters) {
   const query = new URLSearchParams();
@@ -2476,22 +2538,22 @@ function Filters({ urls, params, columns, operators, active }) {
     return `${column.label} ${operator?.label.toLowerCase()}${operator?.valueless ? "" : ` "${filter.value}"`}`;
   };
   const remove = (index) => apply(active.filter((_, i) => i !== index));
-  return /* @__PURE__ */ jsxs18("div", { className: "relative", children: [
-    /* @__PURE__ */ jsxs18("div", { className: "flex flex-wrap items-center gap-2", children: [
-      /* @__PURE__ */ jsxs18("button", { type: "button", className: buttonClass, "aria-expanded": open, onClick: () => {
+  return /* @__PURE__ */ jsxs19("div", { className: "relative", children: [
+    /* @__PURE__ */ jsxs19("div", { className: "flex flex-wrap items-center gap-2", children: [
+      /* @__PURE__ */ jsxs19("button", { type: "button", className: buttonClass, "aria-expanded": open, onClick: () => {
         setRows(active.length ? active : [blank()]);
         setOpen(!open);
       }, children: [
         "Filters",
-        active.length > 0 && /* @__PURE__ */ jsx25("span", { className: "ml-2 rounded-full bg-neutral-900 px-2 text-xs text-white dark:bg-neutral-100 dark:text-neutral-900", children: active.length })
+        active.length > 0 && /* @__PURE__ */ jsx26("span", { className: "ml-2 rounded-full bg-neutral-900 px-2 text-xs text-white dark:bg-neutral-100 dark:text-neutral-900", children: active.length })
       ] }),
-      active.map((filter, index) => /* @__PURE__ */ jsxs18("span", { className: "inline-flex items-center gap-1 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium dark:border-neutral-700", children: [
+      active.map((filter, index) => /* @__PURE__ */ jsxs19("span", { className: "inline-flex items-center gap-1 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium dark:border-neutral-700", children: [
         label(filter),
-        /* @__PURE__ */ jsx25("button", { type: "button", "aria-label": `Remove filter ${label(filter)}`, className: "text-neutral-500 hover:text-current", onClick: () => remove(index), children: "\xD7" })
+        /* @__PURE__ */ jsx26("button", { type: "button", "aria-label": `Remove filter ${label(filter)}`, className: "text-neutral-500 hover:text-current", onClick: () => remove(index), children: "\xD7" })
       ] }, index)),
-      active.length > 0 && /* @__PURE__ */ jsx25("button", { type: "button", className: "text-xs underline", onClick: () => apply([]), children: "Clear all" })
+      active.length > 0 && /* @__PURE__ */ jsx26("button", { type: "button", className: "text-xs underline", onClick: () => apply([]), children: "Clear all" })
     ] }),
-    open && /* @__PURE__ */ jsxs18(
+    open && /* @__PURE__ */ jsxs19(
       "form",
       {
         onSubmit: (event) => {
@@ -2501,23 +2563,23 @@ function Filters({ urls, params, columns, operators, active }) {
         },
         className: "absolute left-0 z-20 mt-2 w-[min(42rem,calc(100vw-2rem))] space-y-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-lg dark:border-neutral-800 dark:bg-neutral-900",
         children: [
-          /* @__PURE__ */ jsx25("p", { className: "text-sm font-semibold", children: "Show records where" }),
+          /* @__PURE__ */ jsx26("p", { className: "text-sm font-semibold", children: "Show records where" }),
           rows.map((row, index) => {
             const column = columnFor(row.column);
             const operator = operators[column.type].find((item) => item.value === row.operator);
-            return /* @__PURE__ */ jsxs18("div", { className: "grid grid-cols-[1fr_1fr] gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]", children: [
-              /* @__PURE__ */ jsx25("select", { "aria-label": "Column", className: inputClass, value: row.column, onChange: (event) => {
+            return /* @__PURE__ */ jsxs19("div", { className: "grid grid-cols-[1fr_1fr] gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]", children: [
+              /* @__PURE__ */ jsx26("select", { "aria-label": "Column", className: inputClass, value: row.column, onChange: (event) => {
                 const next = columnFor(event.target.value);
                 update(index, { column: next.name, operator: operators[next.type][0].value, value: "" });
-              }, children: columns.map((item) => /* @__PURE__ */ jsx25("option", { value: item.name, children: item.label }, item.name)) }),
-              /* @__PURE__ */ jsx25("select", { "aria-label": "Operator", className: inputClass, value: row.operator, onChange: (event) => update(index, { operator: event.target.value }), children: operators[column.type].map((item) => /* @__PURE__ */ jsx25("option", { value: item.value, children: item.label }, item.value)) }),
-              operator?.valueless ? /* @__PURE__ */ jsx25("span", { className: "hidden sm:block" }) : /* @__PURE__ */ jsx25("input", { "aria-label": "Value", className: inputClass, type: INPUT_TYPES[column.type] || "text", step: column.type === "number" ? "any" : void 0, value: row.value, onChange: (event) => update(index, { value: event.target.value }), autoFocus: index === rows.length - 1 }),
-              /* @__PURE__ */ jsx25("button", { type: "button", "aria-label": "Remove row", className: "px-2 text-neutral-500 hover:text-current", onClick: () => setRows(rows.filter((_, i) => i !== index)), children: "\xD7" })
+              }, children: columns.map((item) => /* @__PURE__ */ jsx26("option", { value: item.name, children: item.label }, item.name)) }),
+              /* @__PURE__ */ jsx26("select", { "aria-label": "Operator", className: inputClass, value: row.operator, onChange: (event) => update(index, { operator: event.target.value }), children: operators[column.type].map((item) => /* @__PURE__ */ jsx26("option", { value: item.value, children: item.label }, item.value)) }),
+              operator?.valueless ? /* @__PURE__ */ jsx26("span", { className: "hidden sm:block" }) : /* @__PURE__ */ jsx26("input", { "aria-label": "Value", className: inputClass, type: INPUT_TYPES[column.type] || "text", step: column.type === "number" ? "any" : void 0, value: row.value, onChange: (event) => update(index, { value: event.target.value }), autoFocus: index === rows.length - 1 }),
+              /* @__PURE__ */ jsx26("button", { type: "button", "aria-label": "Remove row", className: "px-2 text-neutral-500 hover:text-current", onClick: () => setRows(rows.filter((_, i) => i !== index)), children: "\xD7" })
             ] }, index);
           }),
-          /* @__PURE__ */ jsxs18("div", { className: "flex justify-between gap-2", children: [
-            /* @__PURE__ */ jsx25("button", { type: "button", className: buttonClass, onClick: () => setRows([...rows, blank()]), children: "Add filter" }),
-            /* @__PURE__ */ jsx25("button", { type: "submit", className: "inline-flex items-center rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white dark:bg-neutral-100 dark:text-neutral-900", children: "Apply" })
+          /* @__PURE__ */ jsxs19("div", { className: "flex justify-between gap-2", children: [
+            /* @__PURE__ */ jsx26("button", { type: "button", className: buttonClass, onClick: () => setRows([...rows, blank()]), children: "Add filter" }),
+            /* @__PURE__ */ jsx26("button", { type: "submit", className: "inline-flex items-center rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white dark:bg-neutral-100 dark:text-neutral-900", children: "Apply" })
           ] })
         ]
       }
@@ -2526,100 +2588,100 @@ function Filters({ urls, params, columns, operators, active }) {
 }
 
 // ../app/javascript/pages/resource/index.jsx
-import { Fragment as Fragment8, jsx as jsx26, jsxs as jsxs19 } from "react/jsx-runtime";
+import { Fragment as Fragment9, jsx as jsx27, jsxs as jsxs20 } from "react/jsx-runtime";
 function Index({ resource, fields, records, urls, filters, scopes, pagination, filter_columns, filter_operators, active_filters }) {
   function search(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     router3.get(indexUrl(urls.index, { ...filters, q: data.get("q"), scope: data.get("scope"), page: null }, active_filters));
   }
-  return /* @__PURE__ */ jsxs19(Fragment8, { children: [
-    /* @__PURE__ */ jsxs19("form", { onSubmit: search, className: "flex flex-col gap-2 sm:flex-row sm:items-end", children: [
-      /* @__PURE__ */ jsxs19("label", { className: "block sm:w-80", children: [
-        /* @__PURE__ */ jsxs19("span", { className: "mb-1 block text-sm font-medium", children: [
+  return /* @__PURE__ */ jsxs20(Fragment9, { children: [
+    /* @__PURE__ */ jsxs20("form", { onSubmit: search, className: "flex flex-col gap-2 sm:flex-row sm:items-end", children: [
+      /* @__PURE__ */ jsxs20("label", { className: "block sm:w-80", children: [
+        /* @__PURE__ */ jsxs20("span", { className: "mb-1 block text-sm font-medium", children: [
           "Search ",
           resource.label
         ] }),
-        /* @__PURE__ */ jsx26("input", { name: "q", type: "search", defaultValue: filters.q, className: inputClass }, filters.q)
+        /* @__PURE__ */ jsx27("input", { name: "q", type: "search", defaultValue: filters.q, className: inputClass }, filters.q)
       ] }),
-      /* @__PURE__ */ jsxs19("label", { children: [
-        /* @__PURE__ */ jsx26("span", { className: "mb-1 block text-sm font-medium", children: "Scope" }),
-        /* @__PURE__ */ jsx26("select", { name: "scope", defaultValue: filters.scope, className: inputClass, children: scopes.map((scope) => /* @__PURE__ */ jsx26("option", { value: scope.value, children: scope.label }, scope.value)) }, filters.scope)
+      /* @__PURE__ */ jsxs20("label", { children: [
+        /* @__PURE__ */ jsx27("span", { className: "mb-1 block text-sm font-medium", children: "Scope" }),
+        /* @__PURE__ */ jsx27("select", { name: "scope", defaultValue: filters.scope, className: inputClass, children: scopes.map((scope) => /* @__PURE__ */ jsx27("option", { value: scope.value, children: scope.label }, scope.value)) }, filters.scope)
       ] }),
-      /* @__PURE__ */ jsx26("button", { type: "submit", className: buttonClass, children: "Search" }),
-      filters.q && /* @__PURE__ */ jsx26(Link6, { href: urls.index, className: buttonClass, children: "Clear" })
+      /* @__PURE__ */ jsx27("button", { type: "submit", className: buttonClass, children: "Search" }),
+      filters.q && /* @__PURE__ */ jsx27(Link6, { href: urls.index, className: buttonClass, children: "Clear" })
     ] }),
-    /* @__PURE__ */ jsx26(Filters, { urls, params: filters, columns: filter_columns, operators: filter_operators, active: active_filters }),
-    /* @__PURE__ */ jsx26("div", { className: "overflow-x-auto rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900", children: /* @__PURE__ */ jsxs19("table", { className: "w-full text-sm", children: [
-      /* @__PURE__ */ jsx26("caption", { className: "sr-only", children: resource.label }),
-      /* @__PURE__ */ jsx26("thead", { className: "border-b border-neutral-200 bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-950", children: /* @__PURE__ */ jsx26("tr", { children: fields.map((field) => /* @__PURE__ */ jsx26("th", { scope: "col", className: "whitespace-nowrap px-4 py-3 text-left", "aria-sort": filters.sort === field.name ? filters.direction === "asc" ? "ascending" : "descending" : "none", children: field.sortable ? /* @__PURE__ */ jsxs19(Link6, { href: indexUrl(urls.index, { ...filters, sort: field.name, direction: filters.sort === field.name && filters.direction === "asc" ? "desc" : "asc" }, active_filters), children: [
+    /* @__PURE__ */ jsx27(Filters, { urls, params: filters, columns: filter_columns, operators: filter_operators, active: active_filters }),
+    /* @__PURE__ */ jsx27("div", { className: "overflow-x-auto rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900", children: /* @__PURE__ */ jsxs20("table", { className: "w-full text-sm", children: [
+      /* @__PURE__ */ jsx27("caption", { className: "sr-only", children: resource.label }),
+      /* @__PURE__ */ jsx27("thead", { className: "border-b border-neutral-200 bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-950", children: /* @__PURE__ */ jsx27("tr", { children: fields.map((field) => /* @__PURE__ */ jsx27("th", { scope: "col", className: "whitespace-nowrap px-4 py-3 text-left", "aria-sort": filters.sort === field.name ? filters.direction === "asc" ? "ascending" : "descending" : "none", children: field.sortable ? /* @__PURE__ */ jsxs20(Link6, { href: indexUrl(urls.index, { ...filters, sort: field.name, direction: filters.sort === field.name && filters.direction === "asc" ? "desc" : "asc" }, active_filters), children: [
         field.label,
         filters.sort === field.name ? filters.direction === "asc" ? " \u2191" : " \u2193" : ""
       ] }) : field.label }, field.name)) }) }),
-      /* @__PURE__ */ jsxs19("tbody", { className: "divide-y divide-neutral-200 dark:divide-neutral-800", children: [
-        records.map((item) => /* @__PURE__ */ jsx26("tr", { children: fields.map((field, index) => /* @__PURE__ */ jsx26("td", { className: "min-w-32 px-4 py-4", children: index === 0 && (item.values[field.name] === null || typeof item.values[field.name] !== "object") ? /* @__PURE__ */ jsx26(Link6, { href: item.url, className: "font-medium underline underline-offset-4", children: /* @__PURE__ */ jsx26(FieldValue, { field, value: item.values[field.name], record: item }) }) : /* @__PURE__ */ jsx26(FieldValue, { field, value: item.values[field.name], record: item }) }, field.name)) }, item.id)),
-        !records.length && /* @__PURE__ */ jsx26("tr", { children: /* @__PURE__ */ jsx26("td", { colSpan: fields.length, className: "p-10 text-center text-neutral-500", children: "No records found." }) })
+      /* @__PURE__ */ jsxs20("tbody", { className: "divide-y divide-neutral-200 dark:divide-neutral-800", children: [
+        records.map((item) => /* @__PURE__ */ jsx27("tr", { children: fields.map((field, index) => /* @__PURE__ */ jsx27("td", { className: "min-w-32 px-4 py-4", children: index === 0 && (item.values[field.name] === null || typeof item.values[field.name] !== "object") ? /* @__PURE__ */ jsx27(Link6, { href: item.url, className: "font-medium underline underline-offset-4", children: /* @__PURE__ */ jsx27(FieldValue, { field, value: item.values[field.name], record: item }) }) : /* @__PURE__ */ jsx27(FieldValue, { field, value: item.values[field.name], record: item }) }, field.name)) }, item.id)),
+        !records.length && /* @__PURE__ */ jsx27("tr", { children: /* @__PURE__ */ jsx27("td", { colSpan: fields.length, className: "p-10 text-center text-neutral-500", children: "No records found." }) })
       ] })
     ] }) }),
-    /* @__PURE__ */ jsxs19("nav", { "aria-label": "Pagination", className: "flex flex-wrap items-center justify-between gap-3 text-sm", children: [
-      /* @__PURE__ */ jsxs19("p", { children: [
+    /* @__PURE__ */ jsxs20("nav", { "aria-label": "Pagination", className: "flex flex-wrap items-center justify-between gap-3 text-sm", children: [
+      /* @__PURE__ */ jsxs20("p", { children: [
         pagination.count,
         " records \xB7 Page ",
         pagination.page,
         " of ",
         pagination.pages
       ] }),
-      /* @__PURE__ */ jsxs19("div", { className: "flex gap-2", children: [
-        pagination.previous && /* @__PURE__ */ jsx26(Link6, { href: indexUrl(urls.index, { ...filters, page: pagination.previous }, active_filters), className: buttonClass, children: "Previous" }),
-        pagination.next && /* @__PURE__ */ jsx26(Link6, { href: indexUrl(urls.index, { ...filters, page: pagination.next }, active_filters), className: buttonClass, children: "Next" })
+      /* @__PURE__ */ jsxs20("div", { className: "flex gap-2", children: [
+        pagination.previous && /* @__PURE__ */ jsx27(Link6, { href: indexUrl(urls.index, { ...filters, page: pagination.previous }, active_filters), className: buttonClass, children: "Previous" }),
+        pagination.next && /* @__PURE__ */ jsx27(Link6, { href: indexUrl(urls.index, { ...filters, page: pagination.next }, active_filters), className: buttonClass, children: "Next" })
       ] })
     ] })
   ] });
 }
 
 // ../app/javascript/pages/resource/show.jsx
-import React26 from "react";
-import { jsx as jsx27, jsxs as jsxs20 } from "react/jsx-runtime";
+import React27 from "react";
+import { jsx as jsx28, jsxs as jsxs21 } from "react/jsx-runtime";
 function Show({ fields, record }) {
-  return /* @__PURE__ */ jsx27("dl", { className: "divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-900", children: fields.map((field) => /* @__PURE__ */ jsxs20("div", { className: "grid gap-2 p-4 md:grid-cols-[14rem_minmax(0,1fr)]", children: [
-    /* @__PURE__ */ jsx27("dt", { className: "text-sm font-medium", children: field.label }),
-    /* @__PURE__ */ jsx27("dd", { className: "min-w-0 break-words text-sm", children: /* @__PURE__ */ jsx27(FieldValue, { field, value: record.values[field.name], record }) })
+  return /* @__PURE__ */ jsx28("dl", { className: "divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-900", children: fields.map((field) => /* @__PURE__ */ jsxs21("div", { className: "grid gap-2 p-4 md:grid-cols-[14rem_minmax(0,1fr)]", children: [
+    /* @__PURE__ */ jsx28("dt", { className: "text-sm font-medium", children: field.label }),
+    /* @__PURE__ */ jsx28("dd", { className: "min-w-0 break-words text-sm", children: /* @__PURE__ */ jsx28(FieldValue, { field, value: record.values[field.name], record }) })
   ] }, field.name)) });
 }
 
 // ../app/javascript/components/resource-page.jsx
-import { Fragment as Fragment9, jsx as jsx28, jsxs as jsxs21 } from "react/jsx-runtime";
+import { Fragment as Fragment10, jsx as jsx29, jsxs as jsxs22 } from "react/jsx-runtime";
 var defaults = { index: Index, show: Show, form: Form };
 function Resource(props) {
   const { mode, resource, record, urls, admin_layout: adminLayout, actions = [] } = props;
   const name = ["new", "edit"].includes(mode) ? "form" : mode;
   const View = registry.views[`${resource.key}/${name}`] || registry.views[name] || defaults[name];
   const title = mode === "index" ? resource.label : mode === "new" ? `New ${resource.name}` : mode === "edit" ? `Edit ${record.label}` : record.label;
-  return /* @__PURE__ */ jsxs21(Fragment9, { children: [
-    /* @__PURE__ */ jsx28(Head3, { title: `${title} - ${adminLayout.site_name} Admin` }),
-    /* @__PURE__ */ jsxs21("header", { className: "flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between", children: [
-      /* @__PURE__ */ jsxs21("div", { children: [
-        mode !== "index" && /* @__PURE__ */ jsxs21(Link7, { href: urls.index, className: "mb-2 block text-sm underline", children: [
+  return /* @__PURE__ */ jsxs22(Fragment10, { children: [
+    /* @__PURE__ */ jsx29(Head3, { title: `${title} - ${adminLayout.site_name} Admin` }),
+    /* @__PURE__ */ jsxs22("header", { className: "flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between", children: [
+      /* @__PURE__ */ jsxs22("div", { children: [
+        mode !== "index" && /* @__PURE__ */ jsxs22(Link7, { href: urls.index, className: "mb-2 block text-sm underline", children: [
           "\u2190 ",
           resource.label
         ] }),
-        /* @__PURE__ */ jsx28("h1", { className: "text-2xl font-semibold tracking-tight", children: title })
+        /* @__PURE__ */ jsx29("h1", { className: "text-2xl font-semibold tracking-tight", children: title })
       ] }),
-      /* @__PURE__ */ jsxs21("div", { className: "flex flex-wrap gap-2", children: [
-        mode === "index" && /* @__PURE__ */ jsxs21(Link7, { href: urls.new, className: buttonClass, children: [
+      /* @__PURE__ */ jsxs22("div", { className: "flex flex-wrap gap-2", children: [
+        mode === "index" && /* @__PURE__ */ jsxs22(Link7, { href: urls.new, className: buttonClass, children: [
           "New ",
           resource.name
         ] }),
-        mode === "show" && actions.map((html, i) => /* @__PURE__ */ jsx28("div", { className: memberActionClass, dangerouslySetInnerHTML: { __html: html } }, i)),
-        mode === "show" && /* @__PURE__ */ jsxs21(Fragment9, { children: [
-          /* @__PURE__ */ jsx28(Link7, { href: record.edit_url, className: buttonClass, children: "Edit" }),
-          /* @__PURE__ */ jsx28("button", { type: "button", className: buttonClass, onClick: () => {
+        mode === "show" && actions.map((html, i) => /* @__PURE__ */ jsx29("div", { className: memberActionClass, dangerouslySetInnerHTML: { __html: html } }, i)),
+        mode === "show" && /* @__PURE__ */ jsxs22(Fragment10, { children: [
+          /* @__PURE__ */ jsx29(Link7, { href: record.edit_url, className: buttonClass, children: "Edit" }),
+          /* @__PURE__ */ jsx29("button", { type: "button", className: buttonClass, onClick: () => {
             if (window.confirm(`Delete ${record.label}? This cannot be undone.`)) router4.delete(record.url);
           }, children: "Delete" })
         ] })
       ] })
     ] }),
-    /* @__PURE__ */ jsx28(View, { ...props }, mode === "index" ? void 0 : `${resource.key}-${record.id}-${mode}`)
+    /* @__PURE__ */ jsx29(View, { ...props }, mode === "index" ? void 0 : `${resource.key}-${record.id}-${mode}`)
   ] });
 }
 
@@ -2633,7 +2695,7 @@ function pageMap(pages2) {
 }
 
 // ../index.jsx
-import { jsx as jsx29 } from "react/jsx-runtime";
+import { jsx as jsx30 } from "react/jsx-runtime";
 function start({ layout, dashboard, views = {}, components = {}, pages: pages2 = {}, menuItems = [] } = {}) {
   Object.assign(registry, { layout, dashboard, views, components, menuItems });
   const Layout2 = layout || Layout;
@@ -2643,11 +2705,11 @@ function start({ layout, dashboard, views = {}, components = {}, pages: pages2 =
     resolve: (name) => {
       const page = allPages[name];
       if (!page) throw new Error(`Unknown admin page: ${name}`);
-      page.layout = (children) => /* @__PURE__ */ jsx29(Layout2, { children });
+      page.layout = (children) => /* @__PURE__ */ jsx30(Layout2, { children });
       return page;
     },
     setup({ el, App, props }) {
-      createRoot(el).render(/* @__PURE__ */ jsx29(App, { ...props }));
+      createRoot(el).render(/* @__PURE__ */ jsx30(App, { ...props }));
     }
   });
 }
