@@ -9,9 +9,9 @@ import { searchUrl, settingsUrl } from "@/lib/admin-urls"
 const MIN_LENGTH = 2
 
 // shadcn's CommandDialog sizing, which its CommandDialog applies but this hand-built dialog would otherwise miss.
-const SIZING = "**:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
+export const SIZING = "**:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
 // Undo @tailwindcss/forms' border, padding and focus ring on text inputs in apps that load it.
-const RESET = "border-0 px-0 shadow-none ring-0 focus:border-0 focus:ring-0"
+export const RESET = "border-0 px-0 shadow-none ring-0 focus:border-0 focus:ring-0"
 
 // Admin pages the palette can jump to without a request.
 const pages = (adminLayout) => {

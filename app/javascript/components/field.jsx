@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from "react"
+import React, { useEffect, useRef } from "react"
 import { Link } from "@inertiajs/react"
-import { buttonClass, inputClass } from "@/lib/ui"
+import RecordPicker from "@/components/record-picker"
+import { inputClass } from "@/lib/ui"
 import { registry } from "@/lib/registry"
 
 export function Value({ value }) {
@@ -24,41 +25,13 @@ export function FieldValue({ field, value, record }) {
   return Component ? <Component value={value} record={record} field={field} /> : <Value value={value} />
 }
 
-function Association({ field, value, onChange, id }) {
-  const [options, setOptions] = useState(field.options || [])
-  const [query, setQuery] = useState("")
-  const [error, setError] = useState("")
-  const [loading, setLoading] = useState(false)
-  const pending = useRef(null)
-  useEffect(() => () => pending.current?.abort(), [])
-  async function search() {
-    pending.current?.abort()
-    const controller = new AbortController()
-    pending.current = controller
-    setLoading(true)
-    setError("")
-    try {
-      const url = new URL(field.lookup, window.location.origin)
-      url.searchParams.set("q", query)
-      const response = await fetch(url, { headers: { Accept: "application/json" }, signal: controller.signal })
-      if (!response.ok) throw new Error("Could not load options.")
-      const records = await response.json()
-      // Polymorphic fields submit GlobalIDs; the search returns ids.
-      const value = (record) => field.lookup_global_id ? `${field.lookup_global_id}${record.id}` : String(record.id)
-      setOptions((current) => [...new Map([...current, ...records.map((record) => ({ label: record.name, value: value(record) }))].map((option) => [option.value, option])).values()])
-    } catch (failure) {
-      if (failure.name !== "AbortError") setError(failure.message)
-    } finally {
-      if (pending.current === controller) setLoading(false)
-    }
-  }
+function Association({ field, value, onChange, id, error }) {
+  if (field.lookup) return <RecordPicker field={field} value={value} onChange={onChange} id={id} error={error} />
   const multiple = field.type === "has_many"
   return <div className="space-y-2">
-    {field.lookup && <div className="flex gap-2"><input aria-label={`Search ${field.label}`} type="search" value={query} onChange={(event) => setQuery(event.target.value)} className={inputClass} /><button type="button" onClick={search} disabled={loading} className={buttonClass}>{loading ? "Loading…" : "Find"}</button></div>}
-    {error && <p role="alert" className="text-red-600 dark:text-red-400">{error}</p>}
     <select id={id} multiple={multiple} required={field.required} value={value || (multiple ? [] : "")} onChange={(event) => onChange(multiple ? Array.from(event.target.selectedOptions, (option) => option.value) : event.target.value)} className={inputClass}>
       {!multiple && <option value="">Select…</option>}
-      {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      {(field.options || []).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select>
     {multiple && <p className="text-xs text-neutral-500">Use Command or Control to select multiple records.</p>}
   </div>
@@ -81,7 +54,7 @@ export default function Field({ field, value, onChange, uploads, error }) {
   let input
   if (field.readonly) input = <Value value={value} />
   else if (field.type === "boolean") input = <select {...props} value={value === null ? "" : String(value)} onChange={(event) => onChange(event.target.value === "" ? null : event.target.value === "true")}><option value="">Not set</option><option value="true">Yes</option><option value="false">No</option></select>
-  else if (["belongs_to", "has_many", "polymorphic", "enum", "select"].includes(field.type)) input = <Association field={field} value={value} onChange={onChange} id={id} />
+  else if (["belongs_to", "has_many", "polymorphic", "enum", "select"].includes(field.type)) input = <Association field={field} value={value} onChange={onChange} id={id} error={error} />
   else if (field.type === "rich_text") input = <RichText id={id} value={value} onChange={onChange} uploads={uploads} />
   else if (["attachment", "attachments", "file"].includes(field.type)) input = <><input {...props} required={field.required && !value?.links?.length} type="file" multiple={field.type === "attachments"} onChange={(event) => onChange(field.type === "attachments" ? Array.from(event.target.files) : event.target.files[0])} />{value?.links && <Value value={value} />}</>
   else if (["json", "text"].includes(field.type)) input = <textarea {...props} rows={6} value={value ?? ""} onChange={(event) => onChange(event.target.value)} />
